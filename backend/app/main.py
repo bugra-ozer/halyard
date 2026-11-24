@@ -10,7 +10,7 @@ from app.db.crud import create_user, get_user_by_username, get_user_by_email
 from fastapi import Depends
 from passlib.context import CryptContext
 from fastapi import HTTPException
-import jwt, logging, datetime
+import jwt, logging, datetime, os
 
 app=FastAPI()
 log_handler=logger.LogHandler()
@@ -25,7 +25,7 @@ app.include_router(evaluate_router)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-SECRET_KEY = "secret-key"
+SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 
 def create_refresh_token(username: str):
