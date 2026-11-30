@@ -1,5 +1,5 @@
-from app.db.crud import create_flag, get_flag_by_key, get_flags, delete_flag
-from app.schemas.flags import FlagCreate
+from app.db.crud import create_flag, get_flag_by_key, get_flags, delete_flag, update_flag
+from app.schemas.flags import FlagCreate, FlagUpdate
 from tests import constant as con
 
 def make_flag(session, flag_key=con.TEST_FLAG_KEY, enabled=True):
@@ -46,5 +46,19 @@ def test_delete_flag(session):
     retrieved_flag = get_flag_by_key(session, created_flag.flag_key)
 
     assert retrieved_flag is None
+
+def test_update_flag(session):
+    """Verify updating a flag with valid data updates it."""
+    created_flag = make_flag(session)
+    update_data = FlagUpdate(enabled = False)
+
+    updated_flag = update_flag(session, created_flag.flag_key, update_data)
+
+    assert updated_flag is not None
+    assert updated_flag.flag_key == created_flag.flag_key
+    assert updated_flag.enabled is False
+
+
+
     
 
