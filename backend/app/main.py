@@ -11,6 +11,8 @@ from fastapi import Depends
 from passlib.context import CryptContext
 from fastapi import HTTPException
 import jwt, logging, datetime, os
+from jwt import exceptions
+from fastapi.security import OAuth2PasswordBearer
 
 app=FastAPI()
 log_handler=logger.LogHandler()
@@ -27,6 +29,8 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 def create_refresh_token(username: str):
     """Create a JWT refresh token for a user.
@@ -102,4 +106,38 @@ def login_user(login: Login, db: Session = Depends(get_db)):
     access_token = create_access_token(user.username)
     refresh_token = create_refresh_token(user.username)
     return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
+
+def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    """get current authenticated use from JWT access token.
+
+    Args:
+        token: JWT access token.
+        db: Active SQLAlchemy session.
+
+    Returns:
+        the authenticated user.
+    """
+    try:
+        decoded_token = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.exceptions.PyJWTError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+    username = decoded_token.get("sub")
+    if username is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    token_type = decoded_token.get("type")
+    if token_type is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    user = get_user_by_username(db, username)
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    if token_type == "access":
+        return user
+    else:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
 
