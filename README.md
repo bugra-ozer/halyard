@@ -1,4 +1,8 @@
-![halyard](asset/halyard_logo_main.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="asset/halyard_logo_dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="asset/halyard_logo_light.svg">
+  <img alt="halyard" src="asset/halyard_logo_light.svg">
+</picture>
 > A production-grade zero-dependency front-end feature flag engine.
 
 [![Backend CI](https://img.shields.io/github/actions/workflow/status/bugra-ozer/halyard/backend.yml?style=flat-square&logo=github&label=Backend)](https://github.com/bugra-ozer/halyard/actions/workflows/backend.yml)
