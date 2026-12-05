@@ -112,7 +112,7 @@ def login_user(login: Login, db: Session = Depends(get_db)):
     return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
 
 def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    """get current authenticated use from JWT access token.
+    """get current authenticated user from JWT access token.
 
     Args:
         token: JWT access token.
@@ -143,5 +143,11 @@ def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)
         return user
     else:
         raise HTTPException(status_code=401, detail="Unauthorized")
+
+@app.get("/current-user", response_model=UserResponse)
+def get_me(current_user = Depends(get_current_user)):
+    return current_user
+
+
 
 
