@@ -1,4 +1,9 @@
-![halyard](asset/halyard_logo_main.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="asset/halyard_logo_dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="asset/halyard_logo_light.svg">
+  <img alt="halyard" src="asset/halyard_logo_light.svg">
+</picture>
+
 > A production-grade zero-dependency front-end feature flag engine.
 
 [![Backend CI](https://img.shields.io/github/actions/workflow/status/bugra-ozer/halyard/backend.yml?style=flat-square&logo=github&label=Backend)](https://github.com/bugra-ozer/halyard/actions/workflows/backend.yml)
@@ -26,7 +31,11 @@ The dashboard and SDK are written in raw HTML5, CSS3, and vanilla ES6+ JavaScrip
 
 ## Architecture
 
-![Architecture](asset/halyard_architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="asset/halyard_architecture_dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="asset/halyard_architecture_light.svg">
+  <img alt="halyard" src="asset/halyard_architecture_light.svg">
+</picture>
 
 ---
 
