@@ -65,7 +65,7 @@ def test_get_flag_success(session, config):
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.flush()
 
@@ -79,8 +79,6 @@ def test_get_flag_success(session, config):
         assert data[con.KEY_ID]==fake_db_flag.id
         assert data[con.KEY_ENABLED]==True
         assert data[con.KEY_FLAG_KEY]==con.TEST_GET_FLAG_KEY
-        assert data[con.KEY_ROLLOUT_PERCENTAGE]==con.TEST_ROLLOUT_Q
-        assert data[con.KEY_TARGET_USERS]==con.TEST_FLAG_TARGET_U
         assert data[con.KEY_DESCRIPTION]==con.TEST_FLAG_DESC
         assert rules[con.KEY_ENABLED]==con.TEST_RULE_ENABLED
         assert rules[con.KEY_NAME]==con.TEST_RULE_NAME
@@ -98,7 +96,7 @@ def test_get_flag_no_rule_success(session, config):
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -134,8 +132,8 @@ def test_get_flags_success(session, config):
         endpoint += "/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
 
-        fake_db_flag_one=FeatureFlag(flag_key=flag_key_one, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
-        fake_db_flag_two=FeatureFlag(flag_key=flag_key_two, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag_one=FeatureFlag(flag_key=flag_key_one, enabled=True, description=con.TEST_FLAG_DESC)
+        fake_db_flag_two=FeatureFlag(flag_key=flag_key_two, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag_one)
         session.add(fake_db_flag_two)
         session.commit()
@@ -172,15 +170,14 @@ def test_patch_flag_success(session, config):
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=False, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
-        patch_json={con.KEY_ROLLOUT_PERCENTAGE: con.TEST_ROLLOUT_Q2}
+        patch_json={con.KEY_ENABLED: con.TEST_RULE_ENABLED}
 
         response = client.patch(endpoint, json=patch_json)
         data = response.json()
-        assert data[con.KEY_ROLLOUT_PERCENTAGE]==con.TEST_ROLLOUT_Q2
         assert response.status_code == 200
     finally:
         app.dependency_overrides.clear()
@@ -193,7 +190,7 @@ def test_patch_flag_no_flag_failure(session, config):
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
 
-        patch_json={con.KEY_ROLLOUT_PERCENTAGE: con.TEST_ROLLOUT_Q2}
+        patch_json={con.KEY_ENABLED: con.TEST_RULE_ENABLED}
 
         response = client.patch(endpoint, json=patch_json)
         assert response.status_code == 404
@@ -208,7 +205,7 @@ def test_patch_flag_false_type(session, config):
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -232,7 +229,7 @@ def test_delete_flag_success(session, config):
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -270,7 +267,7 @@ def test_create_rule_success(session, config):
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -309,7 +306,7 @@ def test_create_rule_invalid_failure(session, config):
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -328,7 +325,7 @@ def test_create_rule_mismatch_failure(session, config):
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -348,7 +345,7 @@ def test_patch_rule_success(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -373,7 +370,7 @@ def test_patch_no_rule_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -393,7 +390,7 @@ def test_patch_pydantic_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -418,7 +415,7 @@ def test_get_rule_success(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -442,7 +439,7 @@ def test_get_rule_no_rule_success(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -481,7 +478,7 @@ def test_delete_rule_success(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q, description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 
@@ -506,8 +503,8 @@ def test_delete_rule_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
 
-        fake_db_flag = FeatureFlag(flag_key=flag_key, enabled=True, rollout_percentage=con.TEST_ROLLOUT_Q,
-                                   description=con.TEST_FLAG_DESC, target_users=con.TEST_FLAG_TARGET_U)
+        fake_db_flag = FeatureFlag(flag_key=flag_key, enabled=True,
+                                   description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
         session.commit()
 

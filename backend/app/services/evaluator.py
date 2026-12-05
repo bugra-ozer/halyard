@@ -24,7 +24,8 @@ class Evaluator():
             user_id: ID of the requesting user, used for targeting and bucketing.
 
         Returns:
-            True if the flag is active for this request, otherwise False."""
+            True if the flag is active for this request, otherwise False.
+        """
 
         guards=self._evaluate_guards(enabled, user_id, target_users, rollout_percentage)
         if guards is not None: return guards
@@ -46,6 +47,7 @@ class Evaluator():
         if enabled is False: return False
         if user_id and target_users:
             if user_id in target_users: return True
+
         if rollout_percentage == 0: return False
         elif rollout_percentage == 100: return True
         elif user_id is None: return False

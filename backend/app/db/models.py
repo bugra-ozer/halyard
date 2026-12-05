@@ -20,8 +20,6 @@ class FeatureFlag(Base):
     flag_key = Column(String(100), unique=True, index=True, nullable=False)
     description = Column(Text, nullable=True)
     enabled = Column(Boolean, default=False, nullable=False)
-    rollout_percentage = Column(Integer, default=0, nullable=False)
-    target_users = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 

@@ -29,18 +29,11 @@ class FlagCreate(BaseModel):
         flag_key: Unique, client-supplied identifier for the flag.
         enabled: Master on/off switch. When ``False`` the flag evaluates off
             for every user regardless of rollout or targeting.
-        rollout_percentage: Percentage of the eligible population that should
-            see the flag. Constrained to ``0..100``; defaults to ``0``
-            (off for everyone until explicitly ramped up).
-        target_users: Optional explicit allow-list of user IDs. ``None`` means
-            "no explicit targeting"; a set means "these users (plus any
-            percentage rollout)". Duplicates are collapsed by the ``set`` type.
     """
     flag_key: str
     enabled: bool
-    rollout_percentage: int = Field(default=0, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
+    model_config = ConfigDict(extra="forbid")
 
 class FlagUpdate(BaseModel):
     """Partial-update payload for an existing flag.
@@ -50,13 +43,8 @@ class FlagUpdate(BaseModel):
 
     Attributes:
         enabled: New master switch value, or ``None`` to leave unchanged.
-        rollout_percentage: New rollout percentage (``0..100``), or ``None``
-            to leave unchanged.
-        target_users: New allow-list, or ``None`` to leave unchanged.
     """
     enabled: bool | None = None
-    rollout_percentage: int | None = Field(default=None, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
     model_config = ConfigDict(extra="forbid")
 
@@ -70,8 +58,6 @@ class FlagResponse(BaseModel):
     id: int
     flag_key: str
     enabled: bool
-    rollout_percentage: int = Field(default=0, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)

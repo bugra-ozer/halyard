@@ -14,7 +14,7 @@ def create_flag(schema: FlagCreate, session:Session=Depends(get_db))->FlagRespon
     """Create a new feature flag.
 
     Persists a feature flag derived from the provided ``FlagCreate`` payload,
-    storing its key, enabled state, rollout percentage, and optional target users.
+    storing its key, and enabled state.
 
     Args:
         schema: Validated payload describing the flag to create.
@@ -30,11 +30,8 @@ def create_flag(schema: FlagCreate, session:Session=Depends(get_db))->FlagRespon
     flag_exists=session.scalar(stmt)
     if flag_exists: raise HTTPException(status.HTTP_409_CONFLICT, detail=con.ERROR_ALREADY_EXISTS)
 
-    flag_orm=FeatureFlag(flag_key=schema.flag_key,
-                     enabled=schema.enabled,
-                     rollout_percentage=schema.rollout_percentage,
-                     target_users=schema.target_users if schema.target_users is not None else None
-                     )
+    flag_orm=FeatureFlag(flag_key=schema.flag_key, enabled=schema.enabled)
+
     session.add(flag_orm)
     session.commit()
     session.refresh(flag_orm)

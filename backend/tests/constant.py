@@ -33,8 +33,7 @@ KEY_RULE_TYPE="rule_type"
 TEST_FLAG_SUCCESS=\
     {
   "flag_key": "beta_dashboard",
-  "enabled": True,
-  "rollout_percentage": 100
+  "enabled": True
     }
 TEST_FLAG_PYDANTIC_FAIL_ONE=\
     {
