@@ -12,7 +12,6 @@ from fastapi import Depends
 from passlib.context import CryptContext
 from fastapi import HTTPException
 import jwt
-from jwt import exceptions
 import os
 from fastapi.security import OAuth2PasswordBearer
 
@@ -148,6 +147,30 @@ def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)
 def get_me(current_user = Depends(get_current_user)):
     return current_user
 
+@app.post("/refresh")
+def refresh(refresh_token=Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    try:
+        decoded_token = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.exceptions.PyJWTError as e:
+        raise HTTPException(status_code=401, detail=str(e))
 
+    username = decoded_token.get("sub")
+    if username is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    token_type = decoded_token.get("type")
+    if token_type is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    user = get_user_by_username(db, username)
+
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    if token_type == "refresh":
+        access_token = create_access_token(user.username)
+        return {"access_token": access_token, "token_type": "bearer"}
+    else:
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
 
