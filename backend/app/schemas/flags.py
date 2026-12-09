@@ -72,6 +72,7 @@ class RuleCreate(BaseModel):
     rule_type: RuleType
     conditions: UserListConditions | AttributeConditions | PercentageConditions
     enabled: bool = True
+    model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode='after')
     def check_conditions(self):
