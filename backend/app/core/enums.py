@@ -8,6 +8,12 @@ class RuleType(StrEnum):
     ATTRIBUTE = auto()
     PERCENTAGE = auto()
 
+RULE_PRIORITY = {
+    RuleType.USER_LIST: 0,
+    RuleType.ATTRIBUTE: 1,
+    RuleType.PERCENTAGE: 2,
+}
+
 class Operator(StrEnum):
     """Belongs to Pydantic schema's Rule Create, Update, Response class' conditions attribute."""
     EQUALS = auto()

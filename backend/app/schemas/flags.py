@@ -1,6 +1,6 @@
 import operator
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, Field, ConfigDict, model_validator, StringConstraints, field_validator
 from typing import Any
 from app.core.enums import RuleType, Operator
 
@@ -18,6 +18,11 @@ class EvalRequest(BaseModel):
     """
     flag_key: str
     user_id: str
+    @field_validator("user_id", mode="after")
+    @classmethod
+    def check_user_id(cls, v: str):
+        if len(v.strip())<1: raise ValueError("User id can not be empty.")
+        return v.strip()
 
 class FlagCreate(BaseModel):
     """A feature flag as supplied by a client.
