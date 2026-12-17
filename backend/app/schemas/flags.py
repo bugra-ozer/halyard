@@ -1,13 +1,11 @@
-import operator
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict, model_validator, StringConstraints, field_validator
-from typing import Any
+from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
 from app.core.enums import RuleType, Operator
 
 class EvalRequest(BaseModel):
     """Input to the flag-evaluation endpoint.
 
-    Asks "should ``user_id`` see ``flag_key`` right now?" — the answer is
+    Asks: should ``user_id`` see ``flag_key`` right now? the answer is
     computed, not stored.
 
     Attributes:
