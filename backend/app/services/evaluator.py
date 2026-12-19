@@ -40,7 +40,7 @@ class Evaluator():
             elif isinstance(rule.conditions, AttributeConditions):
                 if self._evaluate_attribute(rule, user_attributes): return True
             elif isinstance(rule.conditions, PercentageConditions):
-                if self._evaluate_percentage(rule, user_attributes, user_id, flag_key): return True
+                if self._evaluate_percentage(rule, user_id, flag_key): return True
         return False
 
     def _evaluate_percentage(self, rule:RuleResponse, user_id: str | None, flag_key: str)->bool:
