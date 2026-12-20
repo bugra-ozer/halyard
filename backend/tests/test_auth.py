@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
-from db.session import get_db
+from app.db.session import get_db
 
 @pytest.fixture()
 def config():
