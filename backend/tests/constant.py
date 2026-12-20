@@ -1,9 +1,10 @@
+
 URL_TEST="http://test"
 TEST_USER_STR= "robert"
-TEST_USER_ID="xtpr"
+TEST_USER_MAIN_STR= "xtpr"
 TEST_USER_ID_EMPTY=""
 TEST_TARGET_EXC={TEST_USER_STR}
-TEST_TARGET_INC= {TEST_USER_STR, TEST_USER_ID}
+TEST_TARGET_INC= {TEST_USER_STR, TEST_USER_MAIN_STR}
 TEST_FLAG_KEY= "feat_click"
 TEST_ROLLOUT_Q=25
 TEST_ROLLOUT_Q2=50
@@ -26,7 +27,7 @@ KEY_DESCRIPTION="description"
 KEY_CONDITIONS="conditions"
 KEY_NAME="name"
 KEY_RULE_TYPE="rule_type"
-
+KEY_RULE_RESPONSE="rule_response"
 # Test flags
 
     # POST /flags
@@ -35,12 +36,14 @@ TEST_FLAG_SUCCESS=\
   "flag_key": "beta_dashboard",
   "enabled": True
     }
+
 TEST_FLAG_PYDANTIC_FAIL_ONE=\
     {
   "flag_key": "beta_dashboard",
   "enabled": True,
   "rollout_percentage": 200
     }
+
 TEST_FLAG_PYDANTIC_FAIL_TWO=\
     {
   "enabled": True,
@@ -53,25 +56,31 @@ TEST_FLAG_DESC="Dashboard that enables products to be discounted, removed, added
 TEST_FLAG_TARGET_U=['2','5','425']
 TEST_RULE_NAME="UK_Beta"
 TEST_RULE_NAME_ALT="NTH_BETA"
-TEST_RULE_TYPE="attribute"
-TEST_RULE_COND= \
-    {
-        "clauses": [
+TEST_ATTR_RULE_TYPE="attribute"
+TEST_USER_LIST_RULE_TYPE="user_list"
+TEST_PERCENTAGE_RULE_TYPE="percentage"
+TEST_RULE_ATTR_CONDITIONS= \
+    [
             {
             "field": "user_country",
             "operator": "equals",
             "value": "UK"
             }
-        ]
-    }
+    ]
+TEST_RULE_USER_LIST_CONDITIONS_INC=[TEST_USER_MAIN_STR, TEST_USER_STR]
+TEST_RULE_USER_ATTRIBUTES= \
+            {
+            "user_country": "UK"
+            }
+
 TEST_RULE_ENABLED=True
 
      # POST /flags/{flag_key}/rules
 TEST_RULE_SUCCESS= \
     {
         "name": TEST_RULE_NAME,
-        "rule_type": TEST_RULE_TYPE,
-        "conditions": TEST_RULE_COND,
+        "rule_type": TEST_ATTR_RULE_TYPE,
+        "conditions": {"clauses": TEST_RULE_ATTR_CONDITIONS},
         "enabled": True
     }
 
@@ -85,6 +94,7 @@ TEST_RULE_INVALID_FAILURE= \
         },
         "enabled": 52
     }
+
 TEST_RULE_MISMATCH_FAILURE= \
     {
         "name": "UK Beta Testers",

@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 import pytest, constant as con
 
+from app.schemas.flags import AttributeConditions
+
 
 @pytest.fixture()
 def config():
@@ -69,7 +71,9 @@ def test_get_flag_success(session, config):
         session.add(fake_db_flag)
         session.flush()
 
-        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, conditions=con.TEST_RULE_COND, enabled=con.TEST_RULE_ENABLED, rule_type=con.TEST_RULE_TYPE)
+        conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+        attribute_conditions=conditions.model_dump(mode="json")
+        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, conditions=attribute_conditions, enabled=con.TEST_RULE_ENABLED, rule_type=con.TEST_ATTR_RULE_TYPE)
         session.add(fake_db_rule)
         session.commit()
 
@@ -82,8 +86,8 @@ def test_get_flag_success(session, config):
         assert data[con.KEY_DESCRIPTION]==con.TEST_FLAG_DESC
         assert rules[con.KEY_ENABLED]==con.TEST_RULE_ENABLED
         assert rules[con.KEY_NAME]==con.TEST_RULE_NAME
-        assert rules[con.KEY_CONDITIONS]==con.TEST_RULE_COND
-        assert rules[con.KEY_RULE_TYPE]==con.TEST_RULE_TYPE
+        assert rules[con.KEY_CONDITIONS]==attribute_conditions
+        assert rules[con.KEY_RULE_TYPE]==con.TEST_ATTR_RULE_TYPE
         assert response.status_code==200
     finally:
         app.dependency_overrides.clear()
@@ -349,7 +353,9 @@ def test_patch_rule_success(session, config):
         session.add(fake_db_flag)
         session.commit()
 
-        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_RULE_TYPE, conditions=con.TEST_RULE_COND, enabled=True)
+        conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+        attribute_conditions=conditions.model_dump(mode="json")
+        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_ATTR_RULE_TYPE, conditions=attribute_conditions, enabled=True)
         session.add(fake_db_rule)
         session.commit()
         endpoint += "/" + flag_key + "/" + EP_RULES + "/" + str(fake_db_rule.id)
@@ -394,7 +400,7 @@ def test_patch_pydantic_failure(session, config):
         session.add(fake_db_flag)
         session.commit()
 
-        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_RULE_TYPE, conditions=con.TEST_RULE_COND, enabled=True)
+        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_ATTR_RULE_TYPE, conditions=con.TEST_RULE_ATTR_CONDITIONS, enabled=True)
         session.add(fake_db_rule)
         session.commit()
         endpoint += "/" + flag_key + "/" + EP_RULES + "/" + str(fake_db_rule.id)
@@ -419,7 +425,9 @@ def test_get_rule_success(session, config):
         session.add(fake_db_flag)
         session.commit()
 
-        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_RULE_TYPE, conditions=con.TEST_RULE_COND, enabled=True)
+        conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+        attribute_conditions=conditions.model_dump(mode="json")
+        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_ATTR_RULE_TYPE, conditions=attribute_conditions, enabled=True)
         session.add(fake_db_rule)
         session.commit()
         endpoint += "/" + flag_key + "/" + EP_RULES
@@ -482,7 +490,7 @@ def test_delete_rule_success(session, config):
         session.add(fake_db_flag)
         session.commit()
 
-        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_RULE_TYPE, conditions=con.TEST_RULE_COND, enabled=True)
+        fake_db_rule=Rule(feature_flag_id=fake_db_flag.id, name=con.TEST_RULE_NAME, rule_type=con.TEST_ATTR_RULE_TYPE, conditions=con.TEST_RULE_ATTR_CONDITIONS, enabled=True)
         session.add(fake_db_rule)
         session.commit()
         endpoint += "/" + flag_key + "/" + EP_RULES + "/" + str(fake_db_rule.id)

@@ -1,51 +1,118 @@
+from datetime import datetime, UTC
 from app.services.evaluator import Evaluator
+from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions
+from app.core.enums import RuleType
 import pytest, constant as con
 
 @pytest.fixture
 def config():
     evaluator=Evaluator()
-    return {con.KEY_FLAG_KEY: con.TEST_FLAG_KEY, con.KEY_EVALUATOR: evaluator, con.KEY_USER_ID: con.TEST_USER_ID, con.KEY_INC: con.TEST_TARGET_INC, con.KEY_EXC: con.TEST_TARGET_EXC}
+    return {con.KEY_FLAG_KEY: con.TEST_FLAG_KEY, con.KEY_EVALUATOR: evaluator}
+
+def rule_fixture(rule_type: RuleType, conditions: UserListConditions | AttributeConditions | PercentageConditions, enabled:bool=True):
+    """Create rule DB boilerplate internals."""
+    return RuleResponse(id=5, feature_flag_id=25, name=con.TEST_RULE_NAME, rule_type=rule_type, conditions=conditions, enabled=True, created_at=datetime.now(UTC))
 
 def test_enabled_false(config):
     """Tests if class returns False while rest of the settings are set to be True."""
     config_dict=config
-    evaluator, user_id, flag_key, targets=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_USER_ID], config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_INC]
-    result=evaluator.evaluate(flag_key, False, con.TEST_ROLLOUT_MAX, targets, user_id)
+    evaluator, flag_key=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type=RuleType(con.TEST_ATTR_RULE_TYPE)
+    conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+    rule_response=rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response, RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=False, rules=[rule_response])
     assert result==False
+
+def test_empty_user_attributes(config):
+    """Tests given valid attribute conditions, rule_type and empty user_attributes evaluates to False."""
+    config_dict=config
+    evaluator, flag_key=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type=RuleType(con.TEST_ATTR_RULE_TYPE)
+    conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+    rule_response=rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response, RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response])
+    assert result==False
+
+def test_valid_user_attributes(config):
+    """Tests given valid attribute conditions, rule_type and empty user_attributes evaluates to False."""
+    config_dict=config
+    evaluator, flag_key=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type=RuleType(con.TEST_ATTR_RULE_TYPE)
+    user_attributes=con.TEST_RULE_USER_ATTRIBUTES
+    conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+    rule_response=rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response, RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_attributes=user_attributes)
+    assert result==True
     
 def test_user_id_in_target_users(config):
-    """Tests that a user in the target users list is enabled."""
+    """Tests given a user in the target users list evaluates to True."""
     config_dict=config
-    evaluator, user_id, flag_key, targets=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_USER_ID], config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_INC]
-    result=evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_MIN, targets, user_id)
+    evaluator, flag_key = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    user_id = con.TEST_USER_MAIN_STR
+    rule_type = RuleType(con.TEST_ATTR_RULE_TYPE)
+    conditions = UserListConditions(user_ids=con.TEST_RULE_USER_LIST_CONDITIONS_INC)
+    rule_response = rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_id=user_id)
     assert result==True
 
 def test_rollout_min(config):
     """Tests rollout at the minimum fallout value for an excluded-target user."""
     config_dict=config
-    evaluator, user_id, flag_key, targets=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_USER_ID], config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_EXC]
-    result=evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_MIN, targets, user_id)
+    evaluator, flag_key = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type = RuleType(con.TEST_ATTR_RULE_TYPE)
+    conditions = PercentageConditions(percentage=con.TEST_ROLLOUT_MIN)
+    rule_response = rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response])
     assert result==False
 
 def test_rollout_max(config):
     """Tests rollout at the maximum fallout value for an excluded-target user."""
     config_dict = config
-    evaluator, user_id, flag_key, targets = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_USER_ID], config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_EXC]
-    result = evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_MAX, targets, user_id)
+    evaluator, flag_key = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type = RuleType(con.TEST_ATTR_RULE_TYPE)
+    conditions = PercentageConditions(percentage=con.TEST_ROLLOUT_MAX)
+    rule_response = rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response])
     assert result == True
 
 def test_rollout_mid_empty_user(config):
     """Tests mid-range rollout values with an empty user ID."""
     config_dict = config
-    evaluator, user_id, flag_key, targets = config_dict[con.KEY_EVALUATOR], con.TEST_USER_ID_EMPTY, config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_EXC]
-    result_one = evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_Q, targets, user_id)
-    result_two = evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_Q2, targets, user_id)
+    evaluator, flag_key = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    user_id=con.TEST_USER_ID_EMPTY
+    rule_type = RuleType(con.TEST_ATTR_RULE_TYPE)
+
+    conditions_one = PercentageConditions(percentage=con.TEST_ROLLOUT_Q)
+    rule_response = rule_fixture(rule_type, conditions_one)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result_one = evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_id=user_id)
+
+    conditions_two = PercentageConditions(percentage=con.TEST_ROLLOUT_Q2)
+    rule_response = rule_fixture(rule_type, conditions_two)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result_two = evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_id=user_id)
     assert result_one == False and result_two == False
 
 def test_rollout_mid(config):
     """Tests mid-range rollout values for a normal user ID."""
     config_dict = config
-    evaluator, user_id, flag_key, targets = config_dict[con.KEY_EVALUATOR], con.TEST_USER_ID, config_dict[con.KEY_FLAG_KEY], config_dict[con.KEY_EXC]
-    result_one = evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_Q, targets, user_id)
-    result_two = evaluator.evaluate(flag_key, True, con.TEST_ROLLOUT_Q2, targets, user_id)
+    evaluator, flag_key = config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    user_id=con.TEST_USER_MAIN_STR
+    rule_type = RuleType(con.TEST_ATTR_RULE_TYPE)
+
+    conditions_one = PercentageConditions(percentage=con.TEST_ROLLOUT_Q)
+    rule_response = rule_fixture(rule_type, conditions_one)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result_one = evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_id=user_id)
+
+    conditions_two = PercentageConditions(percentage=con.TEST_ROLLOUT_Q2)
+    rule_response = rule_fixture(rule_type, conditions_two)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response,RuleResponse)): raise ValueError()
+    result_two = evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_id=user_id)
     assert result_one == False and result_two == True

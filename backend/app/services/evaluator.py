@@ -1,5 +1,4 @@
-from app.core.enums import RULE_PRIORITY, RuleType, Operator
-from app.db.models import Rule
+from app.core.enums import RULE_PRIORITY, Operator
 from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions, \
     AttributeClause
 from typing import Any
@@ -100,7 +99,6 @@ class Evaluator():
             if not (isinstance(clause.value, str) and isinstance(user_value, str)): return False
             if clause.value not in user_value: return False
             return True
-        else:return False
 
     @staticmethod
     def _global_guards(enabled, rules):
