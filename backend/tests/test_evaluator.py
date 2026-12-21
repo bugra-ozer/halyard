@@ -34,6 +34,18 @@ def test_empty_user_attributes(config):
     if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response, RuleResponse)): raise ValueError()
     result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response])
     assert result==False
+    
+def test_mismatch_user_attributes(config):
+    """Tests given valid attribute conditions, rule_type and valid but mismatched user_attributes evaluates to False."""
+    config_dict=config
+    evaluator, flag_key=config_dict[con.KEY_EVALUATOR], config_dict[con.KEY_FLAG_KEY]
+    rule_type=RuleType(con.TEST_ATTR_RULE_TYPE)
+    user_attributes=con.TEST_RULE_MISMATCH_USER_ATTRIBUTES
+    conditions=AttributeConditions(clauses=con.TEST_RULE_ATTR_CONDITIONS)
+    rule_response=rule_fixture(rule_type, conditions)
+    if not (isinstance(flag_key, str) and isinstance(evaluator, Evaluator) and isinstance(rule_response, RuleResponse)): raise ValueError()
+    result=evaluator.evaluate(flag_key=flag_key, enabled=True, rules=[rule_response], user_attributes=user_attributes)
+    assert result==False
 
 def test_valid_user_attributes(config):
     """Tests given valid attribute conditions, rule_type and empty user_attributes evaluates to False."""

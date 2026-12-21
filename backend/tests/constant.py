@@ -68,10 +68,8 @@ TEST_RULE_ATTR_CONDITIONS= \
             }
     ]
 TEST_RULE_USER_LIST_CONDITIONS_INC=[TEST_USER_MAIN_STR, TEST_USER_STR]
-TEST_RULE_USER_ATTRIBUTES= \
-            {
-            "user_country": "UK"
-            }
+TEST_RULE_USER_ATTRIBUTES={"user_country": "UK"}
+TEST_RULE_MISMATCH_USER_ATTRIBUTES={"region": "England"}
 
 TEST_RULE_ENABLED=True
 
