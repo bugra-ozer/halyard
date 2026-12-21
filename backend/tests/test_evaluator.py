@@ -11,7 +11,7 @@ def config():
 
 def rule_fixture(rule_type: RuleType, conditions: UserListConditions | AttributeConditions | PercentageConditions, enabled:bool=True):
     """Create rule DB boilerplate internals."""
-    return RuleResponse(id=5, feature_flag_id=25, name=con.TEST_RULE_NAME, rule_type=rule_type, conditions=conditions, enabled=True, created_at=datetime.now(UTC))
+    return RuleResponse(id=5, feature_flag_id=25, name=con.TEST_RULE_NAME, rule_type=rule_type, conditions=conditions, enabled=enabled, created_at=datetime.now(UTC))
 
 def test_enabled_false(config):
     """Tests if class returns False while rest of the settings are set to be True."""
