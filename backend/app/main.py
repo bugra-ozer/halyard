@@ -1,9 +1,7 @@
-import datetime
 from fastapi import FastAPI
 from app.constant import constant as con
 from app.core import logger
 from app.api.flags import router as flags_router
-import logging
 from sqlalchemy.orm import Session
 from app.schemas.auth import Registration, UserResponse, Login
 from app.db.session import get_db
@@ -11,7 +9,7 @@ from app.db.crud import create_user, get_user_by_username, get_user_by_email
 from fastapi import Depends
 from passlib.context import CryptContext
 from fastapi import HTTPException
-import jwt
+import jwt, logging, datetime
 
 app=FastAPI()
 log_handler=logger.LogHandler()

@@ -1,6 +1,26 @@
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Any
+from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
+from app.core.enums import RuleType, Operator
+
+class EvalRequest(BaseModel):
+    """Input to the flag-evaluation endpoint.
+
+    Asks: should ``user_id`` see ``flag_key`` right now? the answer is
+    computed, not stored.
+
+    Attributes:
+        flag_key: The flag to evaluate.
+        user_id: The user whose exposure is being decided. Used for explicit
+            targeting checks and as the rollout bucket key (so the same user
+            gets a stable answer for a given flag).
+    """
+    flag_key: str
+    user_id: str
+    @field_validator("user_id", mode="after")
+    @classmethod
+    def check_user_id(cls, v: str):
+        if len(v.strip())<1: raise ValueError("User id can not be empty.")
+        return v.strip()
 
 class FlagCreate(BaseModel):
     """A feature flag as supplied by a client.
@@ -12,18 +32,11 @@ class FlagCreate(BaseModel):
         flag_key: Unique, client-supplied identifier for the flag.
         enabled: Master on/off switch. When ``False`` the flag evaluates off
             for every user regardless of rollout or targeting.
-        rollout_percentage: Percentage of the eligible population that should
-            see the flag. Constrained to ``0..100``; defaults to ``0``
-            (off for everyone until explicitly ramped up).
-        target_users: Optional explicit allow-list of user IDs. ``None`` means
-            "no explicit targeting"; a set means "these users (plus any
-            percentage rollout)". Duplicates are collapsed by the ``set`` type.
     """
     flag_key: str
     enabled: bool
-    rollout_percentage: int = Field(default=0, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
+    model_config = ConfigDict(extra="forbid")
 
 class FlagUpdate(BaseModel):
     """Partial-update payload for an existing flag.
@@ -33,13 +46,8 @@ class FlagUpdate(BaseModel):
 
     Attributes:
         enabled: New master switch value, or ``None`` to leave unchanged.
-        rollout_percentage: New rollout percentage (``0..100``), or ``None``
-            to leave unchanged.
-        target_users: New allow-list, or ``None`` to leave unchanged.
     """
     enabled: bool | None = None
-    rollout_percentage: int | None = Field(default=None, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
     model_config = ConfigDict(extra="forbid")
 
@@ -53,8 +61,6 @@ class FlagResponse(BaseModel):
     id: int
     flag_key: str
     enabled: bool
-    rollout_percentage: int = Field(default=0, ge=0, le=100)
-    target_users: list[str] | None = None
     description: str | None = None
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
@@ -64,19 +70,35 @@ class FlagDetailResponse(FlagResponse):
     rules: list[RuleResponse] = []
 
 class RuleCreate(BaseModel):
-    """Payload for creating a new rule."""
+    """Serialized representation for creating a new rule."""
     name: str
-    rule_type: str
-    conditions: dict[str, Any]
+    rule_type: RuleType
+    conditions: UserListConditions | AttributeConditions | PercentageConditions
     enabled: bool = True
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode='after')
+    def check_conditions(self):
+        required = RULE_TYPE_CONDITION_MAP[self.rule_type] # extract the pydantic built
+        if not isinstance(self.conditions, required): raise ValueError(f'Conditions and rule type mismatch. Conditions: {self.conditions}, Rule_type: {self.rule_type}')
+        return self
 
 class RuleUpdate(BaseModel):
-    """Payload for partially updating an existing rule."""
+    """Serialized representation for partially updating an existing rule."""
     name: str | None = None
-    rule_type: str | None = None
-    conditions: dict[str, Any] | None = None
+    rule_type: RuleType | None = None
+    conditions: UserListConditions | AttributeConditions | PercentageConditions | None = None
     enabled: bool | None = None
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode='after')
+    def check_conditions(self):
+        if (self.conditions is None) != (self.rule_type is None): # only one is None
+            raise ValueError(f'Conditions and rule type are tightly coupled and one is invalid. Conditions: {self.conditions}, Rule_type: {self.rule_type}')
+        elif self.rule_type is not None and self.conditions is not None:
+            required = RULE_TYPE_CONDITION_MAP[self.rule_type] # extract the pydantic built
+            if not isinstance(self.conditions, required): raise ValueError(f'Conditions and rule type mismatch. Conditions: {self.conditions}, Rule_type: {self.rule_type}')
+        return self
 
 class RuleResponse(BaseModel):
     """Serialized representation of a rule as returned to clients.
@@ -95,23 +117,42 @@ class RuleResponse(BaseModel):
     id: int
     feature_flag_id: int
     name: str
-    rule_type: str
-    conditions: dict[str, Any]
+    rule_type: RuleType
+    conditions: UserListConditions | AttributeConditions | PercentageConditions
     enabled: bool
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
-class EvalRequest(BaseModel):
-    """Input to the flag-evaluation endpoint.
+# Condition schema
 
-    Asks "should ``user_id`` see ``flag_key`` right now?" — the answer is
-    computed, not stored.
+class UserListConditions(BaseModel):
+    """Serialized representation of a condition user lists."""
+    user_ids: list[str]
+    model_config = ConfigDict(extra="forbid")
 
-    Attributes:
-        flag_key: The flag to evaluate.
-        user_id: The user whose exposure is being decided. Used for explicit
-            targeting checks and as the rollout bucket key (so the same user
-            gets a stable answer for a given flag).
-    """
-    flag_key: str
-    user_id: str
+class AttributeClause(BaseModel):
+    """Serialized representation of a condition attributes' internals."""
+    field: str
+    operator: Operator
+    value : str | list[str]
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def check_in(self):
+        if self.operator is Operator.IN:
+            if not isinstance(self.value, list) or len(self.value)<1: raise ValueError(f'Operator and value are tightly coupled and one is invalid. Operator: {self.operator}, Value: {self.value}')
+        else:
+            if not isinstance(self.value, str): raise ValueError(f'Operator and value are tightly coupled and one is invalid. Operator: {self.operator}, Value: {self.value}')
+        return self
+
+class AttributeConditions(BaseModel):
+    """Serialized representation of a condition attributes."""
+    clauses: list[AttributeClause] = Field(min_length=1)
+    model_config = ConfigDict(extra="forbid")
+
+class PercentageConditions(BaseModel):
+    """Serialized representation of a condition percentage."""
+    percentage: int = Field(ge=0, le=100)
+    model_config = ConfigDict(extra="forbid")
+
+RULE_TYPE_CONDITION_MAP={RuleType.USER_LIST: UserListConditions, RuleType.ATTRIBUTE: AttributeConditions, RuleType.PERCENTAGE: PercentageConditions}

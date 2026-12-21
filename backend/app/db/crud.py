@@ -19,9 +19,7 @@ def create_flag(db: Session, flag_data:FlagCreate):
     """
 
     db_flag=FeatureFlag(flag_key=flag_data.flag_key,
-                        enabled=flag_data.enabled,
-                        rollout_percentage=flag_data.rollout_percentage,
-                        target_users=normalise_target_users(flag_data.target_users))
+                        enabled=flag_data.enabled)
     db.add(db_flag)
     db.commit()
     db.refresh(db_flag)

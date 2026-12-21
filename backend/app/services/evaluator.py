@@ -1,8 +1,11 @@
+from app.core.enums import RULE_PRIORITY, Operator
+from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions, \
+    AttributeClause
+from typing import Any
 import hashlib
 
 class Evaluator():
     """Evaluate feature flags based on enabled state, target users, and rollout percentage."""
-
     def __init__(self):
         pass
 
@@ -10,45 +13,101 @@ class Evaluator():
             self,
             flag_key: str,
             enabled: bool,
-            rollout_percentage: int = 0,
-            target_users: set[str] | None = None,
-            user_id: str | None = None
-    )->bool: # noqa
+            user_id: str | None = None,
+            rules: list[RuleResponse] | None = None,
+            user_attributes: dict[str, Any] | None = None
+    )->bool:
         """Determine if a feature flag is active for a given request.
 
         Args:
             flag_key: Identifier of the feature flag, used for bucketing.
             enabled: Whether the flag is globally enabled.
-            rollout_percentage: Percentage (0-100) of users to roll out to.
-            target_users: Specific user IDs that always get the flag.
             user_id: ID of the requesting user, used for targeting and bucketing.
+            rules: list of RuleResponse that are tied to Pydantic schemas
+            user_attributes: API given data
 
         Returns:
-            True if the flag is active for this request, otherwise False."""
-
-        guards=self._evaluate_guards(enabled, user_id, target_users, rollout_percentage)
+            True if the flag is active for this request, otherwise False.
+        """
+        guards=self._global_guards(enabled, rules)
         if guards is not None: return guards
 
-        if rollout_percentage >= 1 or rollout_percentage <=99:
-            if isinstance(user_id, str):
-                bucket=self._get_user_bucket(flag_key, user_id)
-                return bucket<rollout_percentage
+        ordered_rules = sorted(rules, key=lambda rule: RULE_PRIORITY[rule.rule_type]) # noqa, rules checked in _global_guards
+        for rule in ordered_rules:
+            if isinstance(rule.conditions, UserListConditions):
+                if user_id in rule.conditions.user_ids: return True # add reason too.
+            elif isinstance(rule.conditions, AttributeConditions):
+                if self._evaluate_attribute(rule, user_attributes): return True
+            elif isinstance(rule.conditions, PercentageConditions):
+                if self._evaluate_percentage(rule, user_id, flag_key): return True
         return False
 
+    def _evaluate_percentage(self, rule:RuleResponse, user_id: str | None, flag_key: str)->bool:
+        """Returns boolean based on whether given user's deterministic bucket falls into rollout percentage of the rule."""
+        if rule.conditions.percentage is None: return False # noqa checked as isinstance at top level
+
+        rollout_percentage=rule.conditions.percentage # noqa
+        if rollout_percentage == 0: return False
+        elif rollout_percentage == 100: return True
+        elif 1 <= rollout_percentage <= 99:
+            if isinstance(user_id, str) and user_id.strip() != "":
+                bucket=self._get_user_bucket(flag_key, user_id)
+                return bucket<rollout_percentage
+            return False
+        return False
+
+    def _evaluate_attribute(self, rule:RuleResponse, user_attributes:dict[str, Any] | None)->bool:
+        """Compares rule clauses to user_attributes.
+
+        Returns:
+            True if `field`, `operator` `value` rule clauses matches given user_attributes.
+            False on missing attribute that exists in rule but not in `user_attribute`, empty clauses or user_attribute."""
+        if not user_attributes: return False
+        if not rule.conditions.clauses: return False # noqa
+
+        for clause in rule.conditions.clauses: # noqa
+            user_value = user_attributes.get(clause.field)
+            if user_value is None: return False
+            if not self._evaluate_operators(clause, user_value): return False
+        return True
+
     @staticmethod
-    def _evaluate_guards(enabled, user_id, target_users, rollout_percentage:int):
+    def _evaluate_operators(clause:AttributeClause, user_value)-> bool:
+        """Checks operators' semantic False cases. The clause value and user_value bool cases depend on operators.
+
+        While operator is NOT_EQUALS and user_value equals clause.value returns False, stopping evaluation and returning False.
+
+        Returns:
+            bool.
+        """
+        # EQUAL / NOT EQUALS
+        if clause.operator == Operator.EQUALS:
+            if user_value != clause.value: return False
+            return True
+        elif clause.operator == Operator.NOT_EQUALS:
+            if user_value == clause.value: return False
+            return True
+
+        # IN
+        elif clause.operator == Operator.IN:
+            if not isinstance(clause.value, list): return False
+            if user_value not in clause.value: return False
+            return True
+
+        # CONTAINS
+        elif clause.operator == Operator.CONTAINS:
+            if not (isinstance(clause.value, str) and isinstance(user_value, str)): return False
+            if clause.value not in user_value: return False
+            return True
+
+    @staticmethod
+    def _global_guards(enabled, rules):
         """Return an immediate decision from guards, or None to continue to bucketing.
 
         Returns:
             True or False if a guard decides, otherwise None.
         """
-
-        if enabled is False: return False
-        if user_id and target_users:
-            if user_id in target_users: return True
-        if rollout_percentage == 0: return False
-        elif rollout_percentage == 100: return True
-        elif user_id is None: return False
+        if not enabled or not rules: return False
         return None
 
     @staticmethod
