@@ -59,4 +59,23 @@ def test_register_duplicate_email(session, config):
     finally:
         app.dependency_overrides.clear()
 
+def test_register_pydantic_fail(session, config):
+    """Verify Pydantic invalid requests return 422."""
+    missing_username = {"email": "testuser123@test.com", "password": "password123"}
+    missing_email = {"username": "testuser123", "password": "password123"}
+    missing_password = {"username": "testuser123", "email": "testuser123@test.com"}
+
+    try:
+        client, endpoint = config
+        app.dependency_overrides[get_db] = lambda: session
+        response_one = client.post(endpoint, json=missing_username)
+        response_two = client.post(endpoint, json=missing_email)
+        response_three = client.post(endpoint, json=missing_password)
+        assert response_one.status_code == 422
+        assert response_two.status_code == 422
+        assert response_three.status_code == 422
+
+    finally:
+        app.dependency_overrides.clear()
+
 
