@@ -1,6 +1,6 @@
-from app.core.enums import RULE_PRIORITY, Operator
+from app.core.enums import RULE_PRIORITY, Operator, EvalReason
 from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions, \
-    AttributeClause
+    AttributeClause, EvalResponse
 from typing import Any
 import hashlib
 
@@ -16,7 +16,7 @@ class Evaluator():
             user_id: str | None = None,
             rules: list[RuleResponse] | None = None,
             user_attributes: dict[str, Any] | None = None
-    )->bool:
+    )->EvalResponse:
         """Determine if a feature flag is active for a given request.
 
         Args:
@@ -30,17 +30,28 @@ class Evaluator():
             True if the flag is active for this request, otherwise False.
         """
         guards=self._global_guards(enabled, rules)
-        if guards is not None: return guards
+        if guards is not None: return EvalResponse(flag_key=flag_key, user_id=user_id, result=False, reason=guards)
 
         ordered_rules = sorted(rules, key=lambda rule: RULE_PRIORITY[rule.rule_type]) # noqa, rules checked in _global_guards
         for rule in ordered_rules:
             if isinstance(rule.conditions, UserListConditions):
-                if user_id in rule.conditions.user_ids: return True # add reason too.
+                if user_id in rule.conditions.user_ids: return EvalResponse(flag_key=flag_key, user_id=user_id, result=True, reason=EvalReason.USER_LIST_MATCH)
             elif isinstance(rule.conditions, AttributeConditions):
-                if self._evaluate_attribute(rule, user_attributes): return True
+                if self._evaluate_attribute(rule, user_attributes): return EvalResponse(flag_key=flag_key, user_id=user_id, result=True, reason=EvalReason.ATTRIBUTE_MATCH)
             elif isinstance(rule.conditions, PercentageConditions):
-                if self._evaluate_percentage(rule, user_id, flag_key): return True
-        return False
+                if self._evaluate_percentage(rule, user_id, flag_key): return EvalResponse(flag_key=flag_key, user_id=user_id, result=True, reason=EvalReason.ROLLOUT_PERCENTAGE_MATCH)
+        return EvalResponse(flag_key=flag_key, user_id=user_id, result=False, reason=EvalReason.NO_MATCH)
+
+    @staticmethod
+    def _global_guards(enabled, rules):
+        """Return an immediate decision from guards, or None to continue to bucketing.
+
+        Returns:
+            True or False if a guard decides, otherwise None.
+        """
+        if not enabled: return EvalReason.FLAG_DISABLED
+        elif not rules: return EvalReason.NO_ACTIVE_RULES
+        return None
 
     def _evaluate_percentage(self, rule:RuleResponse, user_id: str | None, flag_key: str)->bool:
         """Returns boolean based on whether given user's deterministic bucket falls into rollout percentage of the rule."""
@@ -99,16 +110,6 @@ class Evaluator():
             if not (isinstance(clause.value, str) and isinstance(user_value, str)): return False
             if clause.value not in user_value: return False
             return True
-
-    @staticmethod
-    def _global_guards(enabled, rules):
-        """Return an immediate decision from guards, or None to continue to bucketing.
-
-        Returns:
-            True or False if a guard decides, otherwise None.
-        """
-        if not enabled or not rules: return False
-        return None
 
     @staticmethod
     def _get_user_bucket(flag_key: str, user_id: str):

@@ -123,7 +123,7 @@
     <text x="520"  y="586">Key Hash</text>
     <text x="710"  y="586">/evaluate</text>
     <text x="900"  y="586" font-weight="bold" fill="#5eead4">Evaluator</text>
-    <text x="1220" y="586">True/False</text>
+    <text x="1220" y="586" font-weight="bold" fill="#5eead4">EvalResponse</text>
   </g>
   <text x="1060" y="568" font-size="14" fill="rgb(194,192,182)" text-anchor="middle">(SHA-256 + Rules)</text>
 
