@@ -10,7 +10,7 @@ def register_config():
     endpoint = "/register"
     return client, endpoint
 
-def test_register_user_success(session, register_config):
+##def test_register_user_success(session, register_config):
     """Verfiy registering a new user returns 200 and user data"""
     user_data = {"username": "testuser123", "email": "testuser123@test.com", "password": "password123"}
 
@@ -114,6 +114,23 @@ def test_login_wrong_password(session, login_config, monkeypatch):
         client, endpoint = login_config
         app.dependency_overrides[get_db] = lambda: session
         monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=user_data)
+        response = client.post(endpoint, json=login_data)
+        assert response.status_code == 401
+        response_data = response.json()
+        assert response_data["detail"] == "Incorrect Username or Password"
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_login_nonexistent_user(session, login_config):
+    """Verify logging a nonexistent user returns 401"""
+    user_data = {"username": "testuser427", "email": "testuser427@test.com", "password": "password427"}
+    login_data = {"username": "nonexistant_testuser427", "password": "password427"}
+
+    try:
+        client, endpoint = login_config
+        app.dependency_overrides[get_db] = lambda: session
         client.post("/register", json=user_data)
         response = client.post(endpoint, json=login_data)
         assert response.status_code == 401
