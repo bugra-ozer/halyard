@@ -1,12 +1,12 @@
 from enum import StrEnum, auto
 
 class EvalReason(StrEnum):
-    """"""
+    """Belongs to evaluate/evaluator logic, hints caller reason."""
     FLAG_DISABLED = auto()
     NO_ACTIVE_RULES = auto()
     USER_LIST_MATCH = auto()
     ATTRIBUTE_MATCH = auto()
-    PERCENTAGE_ROLLOUT = auto()
+    ROLLOUT_PERCENTAGE_MATCH = auto()
     NO_MATCH = auto()
 
 # Fixed enum strings for API normalization.
@@ -29,10 +29,3 @@ class Operator(StrEnum):
     NOT_EQUALS = auto()
     IN = auto()
     CONTAINS = auto()
-
-class EvaluationReason(StrEnum):
-    """Belongs to Pydantic EvalRequest schema, reason attribute."""
-    FLAG_DISABLED = auto()
-    RULE_MATCHED = auto()
-    PERCENTAGE_ROLLOUT = auto()
-    DEFAULT = auto()

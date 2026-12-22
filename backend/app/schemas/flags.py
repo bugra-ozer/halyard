@@ -2,10 +2,10 @@ from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
 from app.core.enums import RuleType, Operator, EvalReason
 
-class EvalRequest(BaseModel):
-    """Input to the flag-evaluation endpoint.
+class EvalResponse(BaseModel):
+    """Output to the flag-evaluation endpoint that sits in evaluate logic.
 
-    Asks: should ``user_id`` see ``flag_key`` right now? the answer is
+    Answers should ``user_id`` see ``flag_key`` right now? the answer is
     computed, not stored.
 
     Attributes:
@@ -13,20 +13,38 @@ class EvalRequest(BaseModel):
         user_id: The user whose exposure is being decided. Used for explicit
             targeting checks and as the rollout bucket key (so the same user
             gets a stable answer for a given flag).
-        enabled: The bool result of the caller request.
+        result: The bool result of the caller request.
         reason: Field that informs the caller what triggered the result.
         matched_rule_id: Optional field that specifies which rule matched as attributes can have multiple clauses.
     """
     flag_key: str
-    user_id: str
-    enabled: bool
+    user_id: str | None
+    result: bool
     reason: EvalReason
     matched_rule_id: int | None = None
+
+class EvalRequest(BaseModel):
+    """Input to the flag-evaluation endpoint that sits at HTTP boundary.
+
+    Asks should ``user_id`` see ``flag_key`` right now? the answer is
+    computed, not stored.
+
+    Attributes:
+        flag_key: The flag to evaluate.
+        user_id: The user whose exposure is being decided. Used for explicit
+            targeting checks and as the rollout bucket key (so the same user
+            gets a stable answer for a given flag).
+    """
+    flag_key: str
+    user_id: str | None
+
     @field_validator("user_id", mode="after")
     @classmethod
-    def check_user_id(cls, v: str):
-        if len(v.strip())<1: raise ValueError("User id can not be empty.")
-        return v.strip()
+    def check_user_id(cls, v: str | None):
+        if isinstance(v, str):
+            if len(v.strip())<1: raise ValueError("User id can not be empty.")
+            return v.strip()
+        return v
 
 class FlagCreate(BaseModel):
     """A feature flag as supplied by a client.
