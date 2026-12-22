@@ -1,6 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
-from app.core.enums import RuleType, Operator
+from app.core.enums import RuleType, Operator, EvalReason
 
 class EvalRequest(BaseModel):
     """Input to the flag-evaluation endpoint.
@@ -13,9 +13,15 @@ class EvalRequest(BaseModel):
         user_id: The user whose exposure is being decided. Used for explicit
             targeting checks and as the rollout bucket key (so the same user
             gets a stable answer for a given flag).
+        enabled: The bool result of the caller request.
+        reason: Field that informs the caller what triggered the result.
+        matched_rule_id: Optional field that specifies which rule matched as attributes can have multiple clauses.
     """
     flag_key: str
     user_id: str
+    enabled: bool
+    reason: EvalReason
+    matched_rule_id: int | None = None
     @field_validator("user_id", mode="after")
     @classmethod
     def check_user_id(cls, v: str):

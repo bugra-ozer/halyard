@@ -1,5 +1,14 @@
 from enum import StrEnum, auto
 
+class EvalReason(StrEnum):
+    """"""
+    FLAG_DISABLED = auto()
+    NO_ACTIVE_RULES = auto()
+    USER_LIST_MATCH = auto()
+    ATTRIBUTE_MATCH = auto()
+    PERCENTAGE_ROLLOUT = auto()
+    NO_MATCH = auto()
+
 # Fixed enum strings for API normalization.
 
 class RuleType(StrEnum):
