@@ -1,4 +1,3 @@
-
 URL_TEST="http://test"
 TEST_USER_STR= "robert"
 TEST_USER_MAIN_STR= "xtpr"
@@ -105,4 +104,64 @@ TEST_RULE_MISMATCH_FAILURE= \
             "value": "UK"
             },
         "enabled": True
+    }
+
+
+# Test Auth
+
+TEST_REGISTER_USER = \
+    {
+        "username": "testuser123",
+        "email": "testuser123@test.com",
+        "password": "password123"
+    }
+
+TEST_LOGIN_USER = \
+    {
+        "username": "testuser123",
+        "password": "password123"
+    }
+
+TEST_REGISTER_DUPLICATE_USER = \
+    {
+        "username": "testuser123",
+        "email": "testuser345@test.com",
+        "password": "password123"
+    }
+
+TEST_REGISTER_DUPLICATE_EMAIL = \
+    {
+        "username": "testuser345",
+        "email": "testuser123@test.com",
+        "password": "password123"
+    }
+
+TEST_REGISTER_PYDANTIC_FAIL_ONE = \
+    {
+        "email": "testuser123@test.com",
+        "password": "password123"
+    }
+
+TEST_REGISTER_PYDANTIC_FAIL_TWO = \
+    {
+        "username": "testuser123",
+        "password": "password123"
+    }
+
+TEST_REGISTER_PYDANTIC_FAIL_THREE = \
+    {
+        "username": "testuser123",
+        "email": "testuser123@test.com"
+    }
+
+TEST_LOGIN_WRONG_PASSWORD = \
+    {
+        "username": "testuser123",
+        "password": "Incorrect123"
+    }
+
+TEST_LOGIN_NONEXISTENT_USER = \
+    {
+        "username": "Incorrect123",
+        "password": "password123"
     }
