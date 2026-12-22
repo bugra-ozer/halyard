@@ -126,6 +126,19 @@ def test_login_nonexistent_user(session, login_config):
     finally:
         app.dependency_overrides.clear()
 
+def test_login_pydantic_fail(session, login_config):
+    """Verify Pydantic invalid requests return 422."""
 
+    try:
+        client, endpoint = login_config
+        app.dependency_overrides[get_db] = lambda: session
+        client.post("/register", json=con.TEST_REGISTER_USER)
+        response_one = client.post(endpoint, json=con.TEST_LOGIN_PYDANTIC_FAIL_ONE)
+        response_three = client.post(endpoint, json=con.TEST_LOGIN_PYDANTIC_FAIL_TWO)
+        assert response_one.status_code == 422
+        assert response_three.status_code == 422
+
+    finally:
+        app.dependency_overrides.clear()
 
 
