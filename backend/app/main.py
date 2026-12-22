@@ -98,10 +98,10 @@ def login_user(login: Login, db: Session = Depends(get_db)):
     """
     user = get_user_by_username(db, login.username)
     if not user:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Incorrect Username or Password")
 
     if not pwd_context.verify(login.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(status_code=401, detail="Incorrect Username or Password")
 
     access_token = create_access_token(user.username)
     refresh_token = create_refresh_token(user.username)

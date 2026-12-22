@@ -104,3 +104,21 @@ def test_login_user_success(session, login_config, monkeypatch):
 
     finally:
         app.dependency_overrides.clear()
+
+def test_login_wrong_password(session, login_config, monkeypatch):
+    """Verify logging in a user with incorrect password returns 401"""
+    user_data = {"username": "testuser427", "email": "testuser427@test.com", "password": "password427"}
+    login_data = {"username": "testuser427", "password": "wrongpassword427"}
+
+    try:
+        client, endpoint = login_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=user_data)
+        response = client.post(endpoint, json=login_data)
+        assert response.status_code == 401
+        response_data = response.json()
+        assert response_data["detail"] == "Incorrect Username or Password"
+
+    finally:
+        app.dependency_overrides.clear()
