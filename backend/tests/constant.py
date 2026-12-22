@@ -165,3 +165,13 @@ TEST_LOGIN_NONEXISTENT_USER = \
         "username": "Incorrect123",
         "password": "password123"
     }
+
+TEST_LOGIN_PYDANTIC_FAIL_ONE = \
+    {
+        "password": "password123"
+    }
+
+TEST_LOGIN_PYDANTIC_FAIL_TWO = \
+    {
+        "username": "testuser123"
+    }
