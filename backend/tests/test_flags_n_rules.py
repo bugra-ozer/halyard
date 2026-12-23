@@ -4,9 +4,8 @@ from app.api.constant import EP_FLAGS, EP_RULES
 from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from app.schemas.flags_n_rules import AttributeConditions
 import pytest, constant as con
-
-from app.schemas.flags import AttributeConditions
 
 
 @pytest.fixture()

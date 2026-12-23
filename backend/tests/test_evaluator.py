@@ -1,6 +1,6 @@
 from datetime import datetime, UTC
 from app.services.evaluator import Evaluator
-from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions
+from app.schemas.flags_n_rules import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions
 from app.core.enums import RuleType
 import pytest, constant as con
 
