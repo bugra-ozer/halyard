@@ -141,4 +141,27 @@ def test_login_pydantic_fail(session, login_config):
     finally:
         app.dependency_overrides.clear()
 
+@pytest.fixture()
+def current_user_config():
+    client = TestClient(app)
+    endpoint = "/current-user"
+    return client, endpoint
 
+def test_get_current_user(session, current_user_config, monkeypatch):
+    """Verify the current user is returned"""
+
+    try:
+        client, endpoint = current_user_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=con.TEST_REGISTER_USER)
+        login_response = client.post("/login", json=con.TEST_LOGIN_USER)
+        access_token = login_response.json()["access_token"]
+        response = client.get(endpoint, headers={"Authorization": f"Bearer {access_token}"})
+        assert response.status_code == 200
+        response_data = response.json()
+        assert response_data["username"] == con.TEST_REGISTER_USER["username"]
+        assert response_data["email"] == con.TEST_REGISTER_USER["email"]
+
+    finally:
+        app.dependency_overrides.clear()
