@@ -7,7 +7,6 @@ from sqlalchemy import select
 from app.schemas.flags_n_rules import AttributeConditions
 import pytest, constant as con
 
-
 @pytest.fixture()
 def config():
     """Provide a TestClient and the flag endpoint path for tests."""

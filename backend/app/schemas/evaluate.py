@@ -26,14 +26,14 @@ class EvalResponse(BaseModel):
 class EvalRequest(BaseModel):
     """Input to the flag-evaluation endpoint that sits at HTTP boundary.
 
-    Asks should ``user_id`` see ``flag_key`` right now? the answer is
-    computed, not stored.
+    Client side query: should ``user_id`` see ``flag_key``
 
     Attributes:
         flag_key: The flag to evaluate.
         user_id: The user whose exposure is being decided. Used for explicit
             targeting checks and as the rollout bucket key (so the same user
             gets a stable answer for a given flag).
+        user_attributes:
     """
     flag_key: str
     user_id: str | None
