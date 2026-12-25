@@ -1,6 +1,6 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from app.db.models import FeatureFlag
-from app.schemas.flags import FlagCreate, FlagUpdate
+from app.schemas.flags_n_rules import FlagCreate, FlagUpdate
 from sqlalchemy import select
 import constant as con
 from app.db.models import User
@@ -69,7 +69,7 @@ def get_flag_by_key(db: Session, flag_key:str):
     Returns:
         The matching ``FeatureFlag``, or ``None`` if no such flag exists.
     """
-    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key)
+    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key).options(selectinload(FeatureFlag.rules))
     return db.scalar(stmt)
 
 def delete_flag(db: Session, flag_key:str):

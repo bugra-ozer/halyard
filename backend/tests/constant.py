@@ -28,6 +28,7 @@ KEY_CONDITIONS="conditions"
 KEY_NAME="name"
 KEY_RULE_TYPE="rule_type"
 KEY_RULE_RESPONSE="rule_response"
+KEY_USER_ATTRIBUTES="user_attributes"
 # Test flags
 
     # POST /flags

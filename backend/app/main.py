@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from app.constant import constant as con
 from app.core import logger
-from app.api.flags import router as flags_router
+from app.api.flags_n_rules import router as flags_router
+from app.api.evaluate import router as evaluate_router
 from sqlalchemy.orm import Session
 from app.schemas.auth import Registration, UserResponse, Login
 from app.db.session import get_db
@@ -19,9 +20,8 @@ logger=logging.getLogger(__name__)
 def health():
     return {con.KEY_STATUS: con.KEY_OK}
 
-
 app.include_router(flags_router)
-
+app.include_router(evaluate_router)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -58,4 +58,3 @@ def login_user(login: Login, db: Session = Depends(get_db)):
 
     token = create_access_token(user.username)
     return {"access_token": token, "token_type": "bearer"}
-

@@ -2,7 +2,7 @@ from fastapi import status, HTTPException
 from fastapi import APIRouter, Depends
 from app.db.session import get_db
 from app.db.models import FeatureFlag, Rule
-from app.schemas.flags import FlagResponse, FlagUpdate, FlagCreate, FlagDetailResponse, RuleCreate, RuleResponse, \
+from app.schemas.flags_n_rules import FlagResponse, FlagUpdate, FlagCreate, FlagDetailResponse, RuleCreate, RuleResponse, \
     RuleUpdate
 from sqlalchemy.orm import Session
 from sqlalchemy import select

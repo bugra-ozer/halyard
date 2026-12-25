@@ -1,6 +1,7 @@
 from app.core.enums import RULE_PRIORITY, Operator, EvalReason
-from app.schemas.flags import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions, \
-    AttributeClause, EvalResponse
+from app.schemas.flags_n_rules import RuleResponse, UserListConditions, AttributeConditions, PercentageConditions, \
+    AttributeClause
+from app.schemas.evaluate import EvalResponse
 from typing import Any
 import hashlib
 
