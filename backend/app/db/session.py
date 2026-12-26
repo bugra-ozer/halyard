@@ -5,9 +5,10 @@ import os
 
 DATABASE_URL_LOCAL=con.DATABASE_URL_LOCAL
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    DATABASE_URL_LOCAL
+    "DATABASE_URL"
 )
+
+if DATABASE_URL is None: raise RuntimeError(con.ERROR_EMPTY_KEY)
 
 engine = create_engine(DATABASE_URL, echo=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
