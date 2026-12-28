@@ -4,8 +4,8 @@ from app.db.session import get_db
 from app.db.crud import get_user_by_username
 from passlib.context import CryptContext
 from fastapi import HTTPException, Depends
-import jwt, os
 from fastapi.security import OAuth2PasswordBearer
+import jwt, os
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.getenv("SECRET_KEY")

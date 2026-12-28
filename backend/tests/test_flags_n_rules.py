@@ -1,10 +1,11 @@
-from app.db.models import FeatureFlag, Rule
+from app.db.models import FeatureFlag, Rule, User
 from app.db.session import get_db
 from app.api.constant import EP_FLAGS, EP_RULES
 from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from app.schemas.flags_n_rules import AttributeConditions
+from app.services.auth import get_current_user
 import pytest, constant as con
 
 @pytest.fixture()
@@ -22,6 +23,7 @@ def test_create_flag_success(session, config):
         client , endpoint = config
         endpoint+="/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user]= lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME, email=con.TEST_USER_OVERRIDE_EMAIL, hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
         request = con.TEST_FLAG_SUCCESS
         response = client.post(endpoint, json=request)
         assert response.status_code == 201
@@ -34,6 +36,9 @@ def test_create_flag_duplicate(session, config):
         client, endpoint = config
         endpoint+="/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
         request = con.TEST_FLAG_SUCCESS
         client.post(endpoint, json=request)
         response = client.post(endpoint, json=request)
@@ -47,6 +52,9 @@ def test_create_flag_pydantic_fail(session, config):
         client, endpoint = config
         endpoint+="/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
         request_one = con.TEST_FLAG_PYDANTIC_FAIL_ONE
         request_two = con.TEST_FLAG_PYDANTIC_FAIL_TWO
         response_one = client.post(endpoint, json=request_one)
@@ -64,6 +72,9 @@ def test_get_flag_success(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -97,6 +108,9 @@ def test_get_flag_no_rule_success(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -117,6 +131,9 @@ def test_get_flag_no_flag_failure(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         response=client.get(endpoint)
         assert response.status_code==404
@@ -133,6 +150,9 @@ def test_get_flags_success(session, config):
         flag_key_two=con.TEST_FLAG_KEY
         endpoint += "/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag_one=FeatureFlag(flag_key=flag_key_one, enabled=True, description=con.TEST_FLAG_DESC)
         fake_db_flag_two=FeatureFlag(flag_key=flag_key_two, enabled=True, description=con.TEST_FLAG_DESC)
@@ -154,6 +174,9 @@ def test_get_flags_no_flags_failure(session, config):
         client, endpoint = config
         endpoint += "/"
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         response = client.get(endpoint)
         data = response.json()
@@ -171,6 +194,9 @@ def test_patch_flag_success(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=False, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -191,6 +217,9 @@ def test_patch_flag_no_flag_failure(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         patch_json={con.KEY_ENABLED: con.TEST_RULE_ENABLED}
 
@@ -206,6 +235,9 @@ def test_patch_flag_false_type(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key
         app.dependency_overrides[get_db] = lambda: session  # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -230,6 +262,9 @@ def test_delete_flag_success(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -250,6 +285,9 @@ def test_delete_flag_failure(session, config):
         flag_key=con.TEST_GET_FLAG_KEY
         endpoint+="/" + flag_key
         app.dependency_overrides[get_db] = lambda: session # fixture session per test
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         response=client.delete(endpoint)
         stmt = select(FeatureFlag).where(FeatureFlag.flag_key == flag_key)
@@ -268,6 +306,9 @@ def test_create_rule_success(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -292,6 +333,9 @@ def test_create_rule_no_flag_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         request = con.TEST_RULE_SUCCESS
         response=client.post(endpoint, json=request)
@@ -307,6 +351,9 @@ def test_create_rule_invalid_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -326,6 +373,9 @@ def test_create_rule_mismatch_failure(session, config):
         flag_key = con.TEST_GET_FLAG_KEY
         endpoint += "/" + flag_key + "/" + EP_RULES
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -346,6 +396,9 @@ def test_patch_rule_success(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -373,6 +426,9 @@ def test_patch_no_rule_failure(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -393,6 +449,9 @@ def test_patch_pydantic_failure(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -418,6 +477,9 @@ def test_get_rule_success(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -444,6 +506,9 @@ def test_get_rule_no_rule_success(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -465,6 +530,9 @@ def test_get_rule_no_flag_failure(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         endpoint += "/" + flag_key + "/" + EP_RULES
         response=client.get(endpoint)
@@ -483,6 +551,9 @@ def test_delete_rule_success(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag=FeatureFlag(flag_key=flag_key, enabled=True, description=con.TEST_FLAG_DESC)
         session.add(fake_db_flag)
@@ -508,6 +579,9 @@ def test_delete_rule_failure(session, config):
         client, endpoint = config
         flag_key = con.TEST_GET_FLAG_KEY
         app.dependency_overrides[get_db] = lambda: session  # fixture session
+        app.dependency_overrides[get_current_user] = lambda: User(username=con.TEST_USER_OVERRIDE_USERNAME,
+                                                                  email=con.TEST_USER_OVERRIDE_EMAIL,
+                                                                  hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
 
         fake_db_flag = FeatureFlag(flag_key=flag_key, enabled=True,
                                    description=con.TEST_FLAG_DESC)

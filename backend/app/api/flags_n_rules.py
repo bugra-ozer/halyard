@@ -6,9 +6,10 @@ from app.schemas.flags_n_rules import FlagResponse, FlagUpdate, FlagCreate, Flag
     RuleUpdate
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from app.services.auth import get_current_user
 from app.api import constant as con
 
-router = APIRouter(prefix="/"+con.EP_FLAGS, tags=[con.EP_FLAGS])
+router = APIRouter(prefix="/"+con.EP_FLAGS, tags=[con.EP_FLAGS], dependencies=[Depends(get_current_user)])
 @router.post("/", response_model=FlagResponse, status_code=status.HTTP_201_CREATED)
 def create_flag(schema: FlagCreate, session:Session=Depends(get_db))->FlagResponse:
     """Create a new feature flag.
