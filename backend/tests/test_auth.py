@@ -3,6 +3,8 @@ from fastapi.testclient import TestClient
 from app.db.session import get_db
 from app.main import app
 import constant as con
+from datetime import datetime, timedelta, UTC
+import jwt
 
 @pytest.fixture()
 def register_config():
@@ -203,6 +205,99 @@ def test_current_user_refresh_token(session, current_user_config, monkeypatch):
         login_response = client.post("/login", json=con.TEST_LOGIN_USER)
         refresh_token = login_response.json()["refresh_token"]
         response = client.get(endpoint, headers={"Authorization": f"Bearer {refresh_token}"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_current_user_expired_token(session, current_user_config, monkeypatch):
+    """verify an expired access token returns 401"""
+
+    try:
+        client, endpoint = current_user_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        expired_token = jwt.encode(con.TEST_EXPIRED_ACCESS_TOKEN, "test_secret_key", algorithm="HS256")
+        response = client.get(endpoint, headers={"Authorization": f"Bearer {expired_token}"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+@pytest.fixture()
+def refresh_config():
+    client = TestClient(app)
+    endpoint = "/refresh"
+    return client, endpoint
+
+def test_get_refresh_token(session, refresh_config, monkeypatch):
+    """Verify refreshing a token returns 200 and a new access token"""
+    try:
+        client, endpoint = refresh_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=con.TEST_REGISTER_USER)
+        login_response = client.post("/login", json=con.TEST_LOGIN_USER)
+        refresh_token = login_response.json()["refresh_token"]
+        response = client.post(endpoint, headers={"Authorization": f"Bearer {refresh_token}"})
+        assert response.status_code == 200
+        response_data = response.json()
+        assert response_data["access_token"] is not None
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_missing_refresh_token(session, refresh_config, monkeypatch):
+    """verify a missing refresh token returns 401"""
+
+    try:
+        client, endpoint = refresh_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key")
+        response = client.post(endpoint)
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_invalid_refresh_token(session, refresh_config, monkeypatch):
+    """verify a invalid refresh token returns 401"""
+
+    try:
+        client, endpoint = refresh_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key")
+        response = client.post(endpoint, headers={"Authorization": "Bearer invalid_token"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_refresh_access_token(session, refresh_config, monkeypatch):
+    """Verify using an access token instead of refresh token returns 401"""
+
+    try:
+        client, endpoint = refresh_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=con.TEST_REGISTER_USER)
+        login_response = client.post("/login", json=con.TEST_LOGIN_USER)
+        access_token = login_response.json()["access_token"]
+        response = client.post(endpoint, headers={"Authorization": f"Bearer {access_token}"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_expired_refresh_token(session, refresh_config, monkeypatch):
+    """verify an expired refresh token returns 401"""
+
+    try:
+        client, endpoint = refresh_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        expired_token = jwt.encode(con.TEST_EXPIRED_REFRESH_TOKEN, "test_secret_key", algorithm="HS256")
+        response = client.post(endpoint, headers={"Authorization": f"Bearer {expired_token}"})
         assert response.status_code == 401
 
     finally:

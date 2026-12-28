@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, UTC
+
 URL_TEST="http://test"
 TEST_USER_STR= "robert"
 TEST_USER_MAIN_STR= "xtpr"
@@ -174,4 +176,18 @@ TEST_LOGIN_PYDANTIC_FAIL_ONE = \
 TEST_LOGIN_PYDANTIC_FAIL_TWO = \
     {
         "username": "testuser123"
+    }
+
+TEST_EXPIRED_ACCESS_TOKEN = \
+    {
+        "sub":"testuser123",
+        "type": "access",
+        "exp": datetime.now(UTC) - timedelta(hours=1)
+    }
+
+TEST_EXPIRED_REFRESH_TOKEN = \
+    {
+        "sub":"testuser123",
+        "type": "access",
+        "exp": datetime.now(UTC) - timedelta(hours=1)
     }
