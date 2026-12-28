@@ -165,3 +165,46 @@ def test_get_current_user(session, current_user_config, monkeypatch):
 
     finally:
         app.dependency_overrides.clear()
+
+def test_current_user_missing_token(session, current_user_config, monkeypatch):
+    """verify a current user without a token returns 401"""
+
+    try:
+        client, endpoint = current_user_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key")
+        response = client.get(endpoint)
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_current_user_invalid_token(session, current_user_config, monkeypatch):
+    """verify a current user with an invalid token returns 401"""
+
+    try:
+        client, endpoint = current_user_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key")
+        response = client.get(endpoint, headers={"Authorization": "Bearer invalid_token"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
+def test_current_user_refresh_token(session, current_user_config, monkeypatch):
+    """Verify using a refresh token instead of access token returns 401"""
+
+    try:
+        client, endpoint = current_user_config
+        app.dependency_overrides[get_db] = lambda: session
+        monkeypatch.setattr("app.main.SECRET_KEY", "test_secret_key" )
+        client.post("/register", json=con.TEST_REGISTER_USER)
+        login_response = client.post("/login", json=con.TEST_LOGIN_USER)
+        refresh_token = login_response.json()["refresh_token"]
+        response = client.get(endpoint, headers={"Authorization": f"Bearer {refresh_token}"})
+        assert response.status_code == 401
+
+    finally:
+        app.dependency_overrides.clear()
+
