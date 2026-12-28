@@ -85,7 +85,7 @@ def test_login_user_success(session, login_config, monkeypatch):
     try:
         client, endpoint = login_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         client.post("/register", json=con.TEST_REGISTER_USER)
         response = client.post(endpoint, json=con.TEST_LOGIN_USER)
         assert response.status_code == 200
@@ -103,7 +103,7 @@ def test_login_wrong_password(session, login_config, monkeypatch):
     try:
         client, endpoint = login_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         client.post("/register", json=con.TEST_REGISTER_USER)
         response = client.post(endpoint, json=con.TEST_LOGIN_WRONG_PASSWORD)
         assert response.status_code == 401
@@ -155,7 +155,7 @@ def test_get_current_user(session, current_user_config, monkeypatch):
     try:
         client, endpoint = current_user_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         client.post("/register", json=con.TEST_REGISTER_USER)
         login_response = client.post("/login", json=con.TEST_LOGIN_USER)
         access_token = login_response.json()["access_token"]
@@ -174,7 +174,7 @@ def test_current_user_missing_token(session, current_user_config, monkeypatch):
     try:
         client, endpoint = current_user_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key")
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key")
         response = client.get(endpoint)
         assert response.status_code == 401
 
@@ -187,7 +187,7 @@ def test_current_user_invalid_token(session, current_user_config, monkeypatch):
     try:
         client, endpoint = current_user_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key")
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key")
         response = client.get(endpoint, headers={"Authorization": "Bearer invalid_token"})
         assert response.status_code == 401
 
@@ -200,7 +200,7 @@ def test_current_user_refresh_token(session, current_user_config, monkeypatch):
     try:
         client, endpoint = current_user_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         client.post("/register", json=con.TEST_REGISTER_USER)
         login_response = client.post("/login", json=con.TEST_LOGIN_USER)
         refresh_token = login_response.json()["refresh_token"]
@@ -216,7 +216,7 @@ def test_current_user_expired_token(session, current_user_config, monkeypatch):
     try:
         client, endpoint = current_user_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         expired_token = jwt.encode(con.TEST_EXPIRED_ACCESS_TOKEN, "test_secret_key", algorithm="HS256")
         response = client.get(endpoint, headers={"Authorization": f"Bearer {expired_token}"})
         assert response.status_code == 401
@@ -235,7 +235,7 @@ def test_get_refresh_token(session, refresh_config, monkeypatch):
     try:
         client, endpoint = refresh_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         monkeypatch.setattr("app.api.auth.SECRET_KEY", "test_secret_key")
         client.post("/register", json=con.TEST_REGISTER_USER)
         login_response = client.post("/login", json=con.TEST_LOGIN_USER)
@@ -254,7 +254,7 @@ def test_missing_refresh_token(session, refresh_config, monkeypatch):
     try:
         client, endpoint = refresh_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key")
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key")
         response = client.post(endpoint)
         assert response.status_code == 401
 
@@ -267,7 +267,7 @@ def test_invalid_refresh_token(session, refresh_config, monkeypatch):
     try:
         client, endpoint = refresh_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key")
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key")
         response = client.post(endpoint, headers={"Authorization": "Bearer invalid_token"})
         assert response.status_code == 401
 
@@ -280,7 +280,7 @@ def test_refresh_access_token(session, refresh_config, monkeypatch):
     try:
         client, endpoint = refresh_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         monkeypatch.setattr("app.api.auth.SECRET_KEY", "test_secret_key")
         client.post("/register", json=con.TEST_REGISTER_USER)
         login_response = client.post("/login", json=con.TEST_LOGIN_USER)
@@ -297,7 +297,7 @@ def test_expired_refresh_token(session, refresh_config, monkeypatch):
     try:
         client, endpoint = refresh_config
         app.dependency_overrides[get_db] = lambda: session
-        monkeypatch.setattr("services.auth.SECRET_KEY", "test_secret_key" )
+        monkeypatch.setattr("app.services.auth.SECRET_KEY", "test_secret_key" )
         monkeypatch.setattr("app.api.auth.SECRET_KEY", "test_secret_key")
         expired_token = jwt.encode(con.TEST_EXPIRED_REFRESH_TOKEN, "test_secret_key", algorithm="HS256")
         response = client.post(endpoint, headers={"Authorization": f"Bearer {expired_token}"})

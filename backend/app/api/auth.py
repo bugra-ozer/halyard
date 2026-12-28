@@ -4,8 +4,7 @@ from app.db.session import get_db
 from app.db.crud import create_user, get_user_by_username, get_user_by_email
 from fastapi import HTTPException, Depends, APIRouter
 import jwt
-
-from services.auth import pwd_context, create_access_token, create_refresh_token, get_current_user, oauth2_scheme, \
+from app.services.auth import pwd_context, create_access_token, create_refresh_token, get_current_user, oauth2_scheme, \
     SECRET_KEY, ALGORITHM
 
 router = APIRouter()
