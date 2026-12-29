@@ -14,7 +14,7 @@
 ![FastAPI](https://img.shields.io/badge/v0.162.0%2B-3776AB?style=flat-square&logo=FastAPI&label=FastAPI)
 ![PostgreSQL](https://img.shields.io/badge/v18.6%2B-3776AB?style=flat-square&logo=PostgreSQL&label=PostgreSQL&logoColor=white)
 ![Docker](https://img.shields.io/badge/v29.8.2%2B-3776AB?style=flat-square&logo=Docker&label=Docker&logoColor=white)
-![Auth](https://img.shields.io/badge/bcrypt,%20PyJWT,%20secrets,%20hashlib-000000?style=flat-square&logo=jsonwebtokens&logoColor=white&label=Auth)
+![Auth](https://img.shields.io/badge/bcrypt,%20PyJWT,%20secrets,%20passlib,%20hashlib-000000?style=flat-square&logo=jsonwebtokens&logoColor=white&label=Auth)
 
 ---
 
@@ -45,11 +45,11 @@ The dashboard and SDK are written in raw HTML5, CSS3, and vanilla ES6+ JavaScrip
 |-------------------|------------------------------------------------|
 | Language          | Python 3.14+, HTML5, Raw CSS3, Vanilla ES6+ JS |
 | Backend API       | FastAPI                                        |
-| Database Tools    |                                                |
+| Database Tools    | Alembic                                            |
 | Database Deploy   | PostgreSQL                                     |
 | Infra and Testing | Docker, `pytest`, GitHub Actions CI            |
-| Auth and Security | `bcrypt`, `PyJWT`, `secrets`, `passlib`        |
-| Config            | python-dotenv                                  |
+| Auth and Security | `bcrypt`, `PyJWT`, `secrets`, `passlib`, `hashlib`       |
+| Config            | Pydantic, Dotenv                                |
 | Deployment        |                                                |
 
 ---
