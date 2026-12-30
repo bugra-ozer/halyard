@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session, selectinload
-from app.db.models import FeatureFlag
+from app.db.models import FeatureFlag, RefreshToken
 from app.schemas.flags_n_rules import FlagCreate, FlagUpdate
 from sqlalchemy import select
-import constant as con
 from app.db.models import User
+import constant as con, hashlib
 
 def create_flag(db: Session, flag_data:FlagCreate):
     """Insert a new feature flag.
@@ -121,7 +121,7 @@ def update_flag(db: Session, flag_key:str, update_data:FlagUpdate)->FeatureFlag|
     db.refresh(db_flag)
     return db_flag
 
-def create_user(db, registration, hashed_password):
+def create_user(db: Session, registration, hashed_password):
     """Creates a new user account.
 
     Args:
@@ -142,7 +142,46 @@ def create_user(db, registration, hashed_password):
     db.refresh(db_user)
     return db_user
 
-def get_user_by_username(db: Session, username: str):
+def save_refresh_token(db: Session, user_id: int, token_hash: str):
+    """Saves existing refresh token.
+
+    Args:
+        db: Active SQLAlchemy session.
+        user_id: Foreign key that refresh token attaches to.
+        token_hash: Refresh token in SHA256 hashed and hex digested form.
+
+    Returns:
+        The persisted User instance.
+    """
+    db_token = RefreshToken(user_id=user_id, token_hash=token_hash)
+
+    db.add(db_token)
+    db.commit()
+    db.refresh(db_token)
+    return db_token
+
+def get_refresh_token(db: Session, token_hash) -> RefreshToken | None:
+    """Finds and returns token on match.
+
+    Args:
+        db: Active SQLAlchemy session.
+        token_hash: Refresh token in SHA256 hashed and hex digested form.
+
+    Returns:
+        The matching RefreshToken instance, or None if not found.
+    """
+    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+    return db.scalar(stmt)
+
+def revoke_refresh_token(db: Session, refresh_token: RefreshToken) -> None:
+    """Revokes refresh token to True.
+
+    Returns:
+        None."""
+    refresh_token.revoked = True
+    db.commit()
+
+def get_user_by_username(db: Session, username: str) -> User | None:
     """Finds and returns a user by username.
 
     Args:

@@ -13,3 +13,6 @@ ERROR_INVALID_PAYLOAD = "Payload is invalid."
 
 #Evaluate Errors
 ERROR_NO_FLAG_FOUND = "A flag with this key does not exist"
+
+#Auth Errors
+ERROR_NO_TOKEN_MATCH = "A refresh token with this hash is not found."

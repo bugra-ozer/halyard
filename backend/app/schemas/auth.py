@@ -12,3 +12,8 @@ class Login(BaseModel):
 class UserResponse(BaseModel):
     username: str
     email: str
+
+class TokenResponse(BaseModel):
+    refresh_token: str
+    access_token: str
+    token_type: str

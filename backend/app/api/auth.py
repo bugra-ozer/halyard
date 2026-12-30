@@ -1,15 +1,16 @@
+from datetime import datetime, UTC, timedelta
 from sqlalchemy.orm import Session
-from app.schemas.auth import Registration, UserResponse, Login
+from app.schemas.auth import Registration, UserResponse, Login, TokenResponse
 from app.db.session import get_db
-from app.db.crud import create_user, get_user_by_username, get_user_by_email
-from fastapi import HTTPException, Depends, APIRouter
+from app.db.crud import create_user, get_user_by_username, get_user_by_email, save_refresh_token, get_refresh_token, revoke_refresh_token
+from fastapi import HTTPException, Depends, APIRouter, status
 from app.services.auth import pwd_context, create_access_token, create_refresh_token, get_current_user, oauth2_scheme, \
-    SECRET_KEY, ALGORITHM
-import jwt
+    SECRET_KEY, ALGORITHM, hash_token
+from app.api import constant as con
 
 router = APIRouter()
 
-@router.post("/register", response_model=UserResponse)
+@router.post("/register", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def register_user(registration: Registration, db: Session = Depends(get_db)):
     """Registers a new user account.
 
@@ -34,7 +35,7 @@ def register_user(registration: Registration, db: Session = Depends(get_db)):
     created_user = create_user(db, registration, hashed_password)
     return created_user
 
-@router.post("/login")
+@router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
 def login_user(login: Login, db: Session = Depends(get_db)):
     """Authenticates a user and return both a JWT access and refresh token.
 
@@ -54,35 +55,40 @@ def login_user(login: Login, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Incorrect Username or Password")
 
     access_token = create_access_token(user.username)
-    refresh_token = create_refresh_token(user.username)
-    return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
+    refresh_token_str = create_refresh_token()
+    token_hash = hash_token(refresh_token_str)
+    save_refresh_token(db=db, user_id=user.id, token_hash=token_hash)
+    return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token_str}
 
-@router.get("/current-user", response_model=UserResponse)
+@router.get("/current-user", response_model=UserResponse, status_code=status.HTTP_200_OK)
 def get_me(current_user = Depends(get_current_user)):
     return current_user
 
-@router.post("/refresh")
-def refresh(refresh_token=Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    try:
-        decoded_token = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-    except jwt.exceptions.PyJWTError as e:
-        raise HTTPException(status_code=401, detail=str(e))
+@router.post("/refresh", response_model=TokenResponse, status_code=status.HTTP_200_OK)
+def refresh(refresh_token:str=Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    token_hash = hash_token(refresh_token)
+    db_refresh_token = get_refresh_token(db=db, token_hash=token_hash)
+    if not db_refresh_token: raise HTTPException(status_code=401, detail=con.ERROR_NO_TOKEN_MATCH)
 
-    username = decoded_token.get("sub")
-    if username is None:
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    token_type = decoded_token.get("type")
-    if token_type is None:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    if db_refresh_token.revoked: raise HTTPException(status_code=401, detail="Unauthorized")
+    elif db_refresh_token.expires_at<datetime.now(UTC): raise HTTPException(status_code=401, detail="Unauthorized")
 
-    user = get_user_by_username(db, username)
-
-
+    user = db_refresh_token.user
     if user is None:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
-    if token_type == "refresh":
-        access_token = create_access_token(user.username)
-        return {"access_token": access_token, "token_type": "bearer"}
-    else:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    access_token = create_access_token(user.username)
+    revoke_refresh_token(db=db, refresh_token=db_refresh_token)
+    refresh_token_str = create_refresh_token()
+    token_hash = hash_token(refresh_token_str)
+    save_refresh_token(db=db, user_id=user.id, token_hash=token_hash)
+
+    return {"access_token": access_token, "refresh_token": refresh_token_str, "token_type": "bearer"}
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(refresh_token:str=Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    token_hash = hash_token(refresh_token)
+    db_refresh_token = get_refresh_token(db=db, token_hash=token_hash)
+    if not db_refresh_token: raise HTTPException(status_code=401, detail=con.ERROR_NO_TOKEN_MATCH)
+
+    if not db_refresh_token.revoked: revoke_refresh_token(db=db, refresh_token=db_refresh_token)

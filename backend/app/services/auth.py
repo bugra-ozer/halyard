@@ -5,24 +5,20 @@ from app.db.crud import get_user_by_username
 from passlib.context import CryptContext
 from fastapi import HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
-import jwt, os
+import jwt, secrets, os, hashlib
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-def create_refresh_token(username: str):
-    """Create a JWT refresh token for a user.
-
-        Args:
-            username: Username to encode into the JWT.
+def create_refresh_token():
+    """Create a random refresh token string for a user.
 
         Returns:
-            Encoded JWT refresh token.
+            Random secrets, size 32 string.
         """
-    payload = {"sub": username, "type": "refresh", "exp": datetime.now(UTC) + timedelta(days=30)}
-    token = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    token = secrets.token_urlsafe(32)
     return token
 
 def create_access_token(username: str):
@@ -70,3 +66,6 @@ def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)
         return user
     else:
         raise HTTPException(status_code=401, detail="Unauthorized")
+
+def hash_token(key:str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
