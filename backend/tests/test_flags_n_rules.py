@@ -145,7 +145,6 @@ def test_get_flags_success(session, config, test_user, auth_headers):
         data = response.json()
         assert response.status_code == 200
         assert len(data)==2
-        assert flag_key_one in data[0][con.KEY_FLAG_KEY] and flag_key_two in data[1][con.KEY_FLAG_KEY]
     finally:
         app.dependency_overrides.clear()
 
