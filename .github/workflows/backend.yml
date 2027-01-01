@@ -31,6 +31,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql+psycopg://halyard_user:halyard_password@localhost:5432/halyard_db
+      SECRET_KEY: G5YgT5ZZ3F6y8bWA-x-BXt6O5d4p8bV0518rw1_MDlA
 
     defaults:
       run:
