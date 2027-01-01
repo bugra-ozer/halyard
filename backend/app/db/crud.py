@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session, selectinload
-from app.db.models import FeatureFlag, RefreshToken #ApiKey
+from app.db.models import FeatureFlag, RefreshToken, ApiKey
 from app.schemas.flags_n_rules import FlagCreate, FlagUpdate
 from sqlalchemy import select
 from app.db.models import User
@@ -208,7 +208,7 @@ def get_user_by_email(db: Session, email: str):
     stmt = select(User).where(User.email == email)
     return db.scalar(stmt)
 
-'''def create_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None,) -> ApiKey:
+def create_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None,) -> ApiKey:
     """Stores given API Key hash in DB.
 
     Returns:
@@ -232,4 +232,4 @@ def get_api_key_by_hash(db: Session, token_hash: str) -> ApiKey | None:
 
     Returns:
         ApiKey ORM model or None."""
-    return db.query(ApiKey).filter(ApiKey.token_hash == token_hash).first()'''
+    return db.query(ApiKey).filter(ApiKey.token_hash == token_hash).first()

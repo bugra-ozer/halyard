@@ -14,7 +14,7 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
-    #api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
+    api_keys = relationship("ApiKey", back_populates="user", cascade="all, delete-orphan")
     feature_flags = relationship("FeatureFlag", back_populates="user", cascade="all, delete-orphan")
 
 class RefreshToken(Base):
@@ -28,7 +28,7 @@ class RefreshToken(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     user = relationship("User", back_populates="refresh_tokens")
-''''
+
 class ApiKey(Base):
     __tablename__ = "api_keys"
 
@@ -42,7 +42,7 @@ class ApiKey(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     user = relationship("User", back_populates="api_keys")
-'''
+
 class FeatureFlag(Base):
     __tablename__ = "feature_flags"
     __table_args__ = (UniqueConstraint("user_id", "flag_key", name="uq_user_flag_key"),) # extra comma is python hint for 1 item tuple

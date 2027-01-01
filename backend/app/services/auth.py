@@ -1,7 +1,7 @@
 from datetime import datetime, UTC, timedelta
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.db.crud import get_user_by_username #get_api_key_by_hash
+from app.db.crud import get_user_by_username, get_api_key_by_hash
 from fastapi import HTTPException, Depends
 from app.core.config import SECRET_KEY, ALGORITHM, pwd_context, oauth2_scheme, api_key_header
 import jwt, secrets, os, hashlib
@@ -61,7 +61,7 @@ def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)
     else:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
-'''def get_api_key(api_key: str | None = Depends(api_key_header), db: Session = Depends(get_db)):
+def get_api_key(api_key: str | None = Depends(api_key_header), db: Session = Depends(get_db)):
     if not api_key:
         raise HTTPException(status_code=401)
 
@@ -74,7 +74,7 @@ def get_current_user(token=Depends(oauth2_scheme), db: Session = Depends(get_db)
         if db_api_key.expires_at < datetime.now(UTC):
             raise HTTPException(status_code=401, detail="Invalid or expired API key")
 
-    return db_api_key'''
+    return db_api_key
 
 def hash_token(key:str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
