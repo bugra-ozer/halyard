@@ -1,7 +1,7 @@
 from app.constant import constant as con
 from app.core import logger
 from app.api.flags_n_rules import router as flags_n_rules_router
-from app.api.evaluate import router as evaluate_router
+#from app.api.evaluate import router as evaluate_router
 from app.api.auth import router as auth_router
 from fastapi import FastAPI
 import logging
@@ -15,5 +15,5 @@ def health():
     return {con.KEY_STATUS: con.KEY_OK}
 
 app.include_router(flags_n_rules_router)
-app.include_router(evaluate_router)
+#app.include_router(evaluate_router)
 app.include_router(auth_router)

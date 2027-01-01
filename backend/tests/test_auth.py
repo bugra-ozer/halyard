@@ -1,10 +1,7 @@
-import pytest
 from fastapi.testclient import TestClient
 from app.db.session import get_db
 from app.main import app
-import constant as con
-from datetime import datetime, timedelta, UTC
-import jwt
+import jwt, pytest, constant as con
 
 @pytest.fixture()
 def register_config():

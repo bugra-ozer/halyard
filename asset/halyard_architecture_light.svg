@@ -111,6 +111,13 @@
   <line x1="1180" y1="413" x2="1220" y2="413" stroke="#78716c" stroke-width="1.2" marker-end="url(#arrow-grey)"/>
   <text x="1200" y="405" font-size="11" fill="rgb(87,83,78)" text-anchor="middle">FK</text>
 
+  <!-- foreign key: api_keys.user_id -> users.id (below the tables, nothing crossed) -->
+  <path d="M670,442 V460 H185 V442" fill="none" stroke="#78716c" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#arrow-grey)"/>
+  <text x="427" y="454" font-size="11" fill="rgb(87,83,78)" text-anchor="middle">FK</text>
+  <!-- foreign key: feature_flags.user_id -> users.id (above the tables, hops over two links) -->
+  <path d="M1260,346 V320 H1061 A6,6 0 0 0 1049,320 H306 A6,6 0 0 0 294,320 H185 V346" fill="none" stroke="#78716c" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#arrow-grey)"/>
+  <text x="720" y="313" font-size="11" fill="rgb(87,83,78)" text-anchor="middle">FK</text>
+
   <!-- ============ sdk path (bottom lane) ============ -->
   <g fill="none" stroke="#0d9488" stroke-width="1.5">
     <line x1="580" y1="580" x2="630"  y2="580" marker-end="url(#arrow-teal)"/>

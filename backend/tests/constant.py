@@ -194,3 +194,8 @@ TEST_EXPIRED_REFRESH_TOKEN = \
         "type": "access",
         "exp": datetime.now(UTC) - timedelta(hours=1)
     }
+
+# API_Keys
+
+DUMMY_API_KEY_STR = '9qoPZQgXGqdTn4qKG9QJ_rX8tiPAJWDX_SBb70E4ZFY'
+API_KEY_NAME = "CI_Pipeline"

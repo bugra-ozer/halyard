@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Session, selectinload
-from app.db.models import FeatureFlag, RefreshToken
+from app.db.models import FeatureFlag, RefreshToken #ApiKey
 from app.schemas.flags_n_rules import FlagCreate, FlagUpdate
 from sqlalchemy import select
 from app.db.models import User
-import constant as con, hashlib
+from datetime import datetime
+import constant as con
 
 def create_flag(db: Session, flag_data:FlagCreate):
     """Insert a new feature flag.
@@ -59,7 +60,7 @@ def get_flags(db: Session, skip: int = 0, limit: int = 100)->list[FeatureFlag]:
     return list(db.scalars(stmt).all()) # it executes the Python query, and unpacks the objects from [(<FeatureFlag 1>,), (<FeatureFlag 2>,)]
                                         # to [<FeatureFlag 1>, <FeatureFlag 2>]
 
-def get_flag_by_key(db: Session, flag_key:str):
+def get_flag_by_key(db: Session, flag_key:str, user_id:int):
     """Fetch a single feature flag by its unique key.
 
     Args:
@@ -69,7 +70,7 @@ def get_flag_by_key(db: Session, flag_key:str):
     Returns:
         The matching ``FeatureFlag``, or ``None`` if no such flag exists.
     """
-    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key).options(selectinload(FeatureFlag.rules))
+    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key, FeatureFlag.user_id==user_id).options(selectinload(FeatureFlag.rules))
     return db.scalar(stmt)
 
 def delete_flag(db: Session, flag_key:str):
@@ -206,3 +207,29 @@ def get_user_by_email(db: Session, email: str):
     """
     stmt = select(User).where(User.email == email)
     return db.scalar(stmt)
+
+'''def create_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None,) -> ApiKey:
+    """Stores given API Key hash in DB.
+
+    Returns:
+        ApiKey ORM model that does not contain explicit key.
+    """
+    db_api_key = ApiKey(
+        user_id=user_id,
+        token_hash=token_hash,
+        prefix=prefix,
+        name=name,
+        expires_at=expires_at,
+    )
+
+    db.add(db_api_key)
+    db.commit()
+    db.refresh(db_api_key)
+    return db_api_key
+
+def get_api_key_by_hash(db: Session, token_hash: str) -> ApiKey | None:
+    """Queries ApiKey table.
+
+    Returns:
+        ApiKey ORM model or None."""
+    return db.query(ApiKey).filter(ApiKey.token_hash == token_hash).first()'''
