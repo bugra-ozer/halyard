@@ -234,3 +234,23 @@ def get_api_key_by_hash(db: Session, token_hash: str) -> ApiKey | None:
     Returns:
         ApiKey ORM model or None."""
     return db.query(ApiKey).filter(ApiKey.token_hash == token_hash).first()
+
+def get_api_keys_by_user(db: Session, user_id) -> list[ApiKey]:
+    """Queries ApiKey table by user_id.
+
+    Returns:
+        All ApiKey ORMs ordered by newest created_at to oldest created_at."""
+    return db.query(ApiKey).filter(ApiKey.user_id == user_id).order_by(ApiKey.created_at.desc()).all()
+
+def revoke_api_key(db: Session, user_id: int, api_key_id: int) -> ApiKey | None:
+    """Queries ApiKey table by user_id and api_key_id and turns revoked to True.
+
+    Returns:
+        ApiKey ORM model or None."""
+    db_api_key = db.query(ApiKey).filter(ApiKey.user_id == user_id, ApiKey.id == api_key_id).first()
+    if not db_api_key: return None
+
+    if db_api_key.revoked is False:
+        db_api_key.revoked = True
+        db.commit()
+    return db_api_key
