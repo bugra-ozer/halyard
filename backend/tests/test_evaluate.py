@@ -3,9 +3,7 @@ from app.db.session import get_db
 from app.api.constant import EP_EVALUATE
 from app.main import app
 from fastapi.testclient import TestClient
-from app.schemas.evaluate import EvalResponse
 from app.schemas.flags_n_rules import AttributeConditions
-from app.services.auth import get_api_key
 import pytest, constant as con
 
 @pytest.fixture()

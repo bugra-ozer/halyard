@@ -66,6 +66,7 @@ def get_flag_by_key(db: Session, flag_key:str, user_id:int):
     Args:
         db: Active SQLAlchemy session.
         flag_key: The flag's unique identifier.
+        user_id: FK to query Feature Flag as flag_key has unique constraint.
 
     Returns:
         The matching ``FeatureFlag``, or ``None`` if no such flag exists.

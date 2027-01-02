@@ -9,11 +9,8 @@ from app.db.models import User
 router = APIRouter(prefix="/api-keys", tags=["api-keys"])
 
 @router.post("/", response_model=ApiKeyCreateResponse, status_code=status.HTTP_201_CREATED)
-def issue_api_key(
-    payload: ApiKeyCreate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
+def issue_api_key(payload: ApiKeyCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user),):
+
     db_api_key, raw_key = issue_user_api_key(
         db=db,
         user_id=current_user.id,

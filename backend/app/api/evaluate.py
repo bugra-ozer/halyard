@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.schemas.evaluate import EvalRequest, EvalResponse
 from app.schemas.flags_n_rules import RuleResponse
 from app.services.evaluator import Evaluator
-from app.services.auth import get_api_key
+from app.services.api_keys import get_api_key
 from app.api import constant as con
 
 router = APIRouter(prefix="/"+con.EP_EVALUATE, tags=[con.EP_EVALUATE], dependencies=[Depends(get_api_key)])
