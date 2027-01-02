@@ -42,6 +42,17 @@ def test_user(session):
     return user
 
 @pytest.fixture(scope="function")
+def test_other_user(session):
+    user = User(username=con.TEST_OTHER_USER_OVERRIDE_USERNAME,
+                email=con.TEST_OTHER_USER_OVERRIDE_EMAIL,
+                hashed_password=con.TEST_USER_OVERRIDE_PASSWORD_HASH)
+
+    session.add(user)
+    session.commit()
+
+    return user
+
+@pytest.fixture(scope="function")
 def api_key_headers(session, test_user):
     db_api_key, raw_key = create_user_api_key(session, test_user.id, con.API_KEY_NAME)
     headers = {"X-API-Key": raw_key}
@@ -55,5 +66,11 @@ def api_key_object(session, test_user):
 @pytest.fixture(scope="function")
 def auth_headers(test_user):
     token = create_access_token(test_user.username)
+    headers = {"Authorization": f"Bearer {token}"}
+    return headers
+
+@pytest.fixture(scope="function")
+def other_auth_headers(test_other_user):
+    token = create_access_token(test_other_user.username)
     headers = {"Authorization": f"Bearer {token}"}
     return headers

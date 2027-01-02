@@ -1,9 +1,11 @@
+from datetime import datetime, timedelta, timezone
 from app.db.models import FeatureFlag, Rule
 from app.db.session import get_db
 from app.api.constant import EP_EVALUATE
 from app.main import app
 from fastapi.testclient import TestClient
 from app.schemas.flags_n_rules import AttributeConditions
+from app.db.models import ApiKey
 import pytest, constant as con
 
 @pytest.fixture()
@@ -142,3 +144,65 @@ def test_invalid_request(session, config, test_user, api_key_headers):
         assert response.status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+# /evaluate Key Enforcement & Isolation
+
+def test_evaluate_rejects_missing_and_invalid_key(session, config):
+    client, endpoint = config
+    app.dependency_overrides[get_db] = lambda: session  # fixture session
+    missing = client.post(endpoint, json={"flag_key": "any_flag", "context": {}})
+    invalid = client.post(
+        endpoint,
+        json={"flag_key": "any_flag", "context": {}},
+        headers={"X-API-Key": "sdk_totally_fake_key"},
+    )
+
+    assert missing.status_code == 401
+    assert invalid.status_code == 401
+
+def test_evaluate_rejects_revoked_key(session, config, auth_headers):
+    client, endpoint = config
+    app.dependency_overrides[get_db] = lambda: session  # fixture session
+    created = client.post("/api-keys/", json={"name": "to-revoke"}, headers=auth_headers).json()
+    client.delete(f"/api-keys/{created['id']}", headers=auth_headers)
+
+    res = client.post(
+        endpoint,
+        json={"flag_key": "any_flag", "context": {}},
+        headers={"X-API-Key": created["raw_key"]},
+    )
+
+    assert res.status_code == 401
+
+def test_evaluate_rejects_expired_key(session, config, auth_headers):
+    client, endpoint = config
+    app.dependency_overrides[get_db] = lambda: session  # fixture session
+    created = client.post("/api-keys/", json={"name": "expiring"}, headers=auth_headers).json()
+
+    db_key = session.query(ApiKey).filter(ApiKey.id == created["id"]).first()
+    db_key.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    session.commit()
+
+    res = client.post(
+        endpoint,
+        json={"flag_key": "any_flag", "user_id": "user334"},
+        headers={"X-API-Key": created["raw_key"]},
+    )
+    assert res.status_code == 401
+
+def test_evaluate_cross_user_flag_isolation(session, config, auth_headers, other_auth_headers):
+    client, endpoint = config
+    app.dependency_overrides[get_db] = lambda: session  # fixture session
+
+    client.post("/flags/", json={"flag_key": "private_flag", "enabled": True}, headers=auth_headers)
+    client.post("/flags/", json={"flag_key": "private_flag", "enabled": False}, headers=other_auth_headers)
+
+    other_key = client.post("/api-keys/", json={"name": "user-b-key"}, headers=other_auth_headers).json()
+
+    res = client.post(
+        endpoint,
+        json={"flag_key": "private_flag", "user_id": "user334"},
+        headers={"X-API-Key": other_key["raw_key"]},
+    )
+    assert res.status_code == 200
+    assert res.json()["result"] is False

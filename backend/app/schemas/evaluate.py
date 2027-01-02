@@ -33,7 +33,7 @@ class EvalRequest(BaseModel):
         user_id: The user whose exposure is being decided. Used for explicit
             targeting checks and as the rollout bucket key (so the same user
             gets a stable answer for a given flag).
-        user_attributes:
+        user_attributes: Optional parameter but may be enforced by FeatureFlag rules (making it required).
     """
     flag_key: str
     user_id: str | None

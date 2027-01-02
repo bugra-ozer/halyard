@@ -4,6 +4,7 @@ EP_FLAG_KEY = "{flag_key}"
 EP_RULES = "rules"
 EP_RULE_ID = "{rule_id}"
 EP_EVALUATE = "evaluate"
+EP_API_KEYS = "api-keys"
 EP_API_KEY_ID_KEY = "{key_id}"
 
 #Flag Errors
