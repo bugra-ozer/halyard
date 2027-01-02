@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Session, selectinload
-from app.db.models import FeatureFlag
+from app.db.models import FeatureFlag, RefreshToken, ApiKey
 from app.schemas.flags_n_rules import FlagCreate, FlagUpdate
 from sqlalchemy import select
-import constant as con
 from app.db.models import User
+from datetime import datetime
+import constant as con
 
 def create_flag(db: Session, flag_data:FlagCreate):
     """Insert a new feature flag.
@@ -59,17 +60,18 @@ def get_flags(db: Session, skip: int = 0, limit: int = 100)->list[FeatureFlag]:
     return list(db.scalars(stmt).all()) # it executes the Python query, and unpacks the objects from [(<FeatureFlag 1>,), (<FeatureFlag 2>,)]
                                         # to [<FeatureFlag 1>, <FeatureFlag 2>]
 
-def get_flag_by_key(db: Session, flag_key:str):
+def get_flag_by_key(db: Session, flag_key:str, user_id:int):
     """Fetch a single feature flag by its unique key.
 
     Args:
         db: Active SQLAlchemy session.
         flag_key: The flag's unique identifier.
+        user_id: FK to query Feature Flag as flag_key has unique constraint.
 
     Returns:
         The matching ``FeatureFlag``, or ``None`` if no such flag exists.
     """
-    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key).options(selectinload(FeatureFlag.rules))
+    stmt=select(FeatureFlag).where(FeatureFlag.flag_key==flag_key, FeatureFlag.user_id==user_id).options(selectinload(FeatureFlag.rules))
     return db.scalar(stmt)
 
 def delete_flag(db: Session, flag_key:str):
@@ -121,7 +123,17 @@ def update_flag(db: Session, flag_key:str, update_data:FlagUpdate)->FeatureFlag|
     db.refresh(db_flag)
     return db_flag
 
-def create_user(db, registration, hashed_password):
+def create_user(db: Session, registration, hashed_password):
+    """Creates a new user account.
+
+    Args:
+        db: Active SQLAlchemy session.
+        registration: Registration payload containing username, email, and password.
+        hashed_password: Securely hashed password.
+
+    Returns:
+        The persisted User instance.
+    """
     username = registration.username
     email = registration.email
 
@@ -132,10 +144,113 @@ def create_user(db, registration, hashed_password):
     db.refresh(db_user)
     return db_user
 
-def get_user_by_username(db: Session, username: str):
+def save_refresh_token(db: Session, user_id: int, token_hash: str):
+    """Saves existing refresh token.
+
+    Args:
+        db: Active SQLAlchemy session.
+        user_id: Foreign key that refresh token attaches to.
+        token_hash: Refresh token in SHA256 hashed and hex digested form.
+
+    Returns:
+        The persisted User instance.
+    """
+    db_token = RefreshToken(user_id=user_id, token_hash=token_hash)
+
+    db.add(db_token)
+    db.commit()
+    db.refresh(db_token)
+    return db_token
+
+def get_refresh_token(db: Session, token_hash) -> RefreshToken | None:
+    """Finds and returns token on match.
+
+    Args:
+        db: Active SQLAlchemy session.
+        token_hash: Refresh token in SHA256 hashed and hex digested form.
+
+    Returns:
+        The matching RefreshToken instance, or None if not found.
+    """
+    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+    return db.scalar(stmt)
+
+def revoke_refresh_token(db: Session, refresh_token: RefreshToken) -> None:
+    """Revokes refresh token to True.
+
+    Returns:
+        None."""
+    refresh_token.revoked = True
+    db.commit()
+
+def get_user_by_username(db: Session, username: str) -> User | None:
+    """Finds and returns a user by username.
+
+    Args:
+        db: Active SQLAlchemy session.
+        username: Username being searched for.
+
+    Returns:
+        The matching User instance, or None if not found.
+    """
     stmt = select(User).where(User.username == username)
     return db.scalar(stmt)
 
 def get_user_by_email(db: Session, email: str):
+    """Finds and returns a user by email address.
+
+    Args:
+        db: Active SQLAlchemy session.
+        email: Email address being searched for.
+
+    Returns:
+        The matching User, or None if match not found.
+    """
     stmt = select(User).where(User.email == email)
     return db.scalar(stmt)
+
+def store_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None, ) -> ApiKey:
+    """Stores given API Key hash in DB.
+
+    Returns:
+        ApiKey ORM model that does not contain explicit key.
+    """
+    db_api_key = ApiKey(
+        user_id=user_id,
+        token_hash=token_hash,
+        prefix=prefix,
+        name=name,
+        expires_at=expires_at,
+    )
+
+    db.add(db_api_key)
+    db.commit()
+    db.refresh(db_api_key)
+    return db_api_key
+
+def get_api_key_by_hash(db: Session, token_hash: str) -> ApiKey | None:
+    """Queries ApiKey table.
+
+    Returns:
+        ApiKey ORM model or None."""
+    return db.query(ApiKey).filter(ApiKey.token_hash == token_hash).first()
+
+def get_api_keys_by_user(db: Session, user_id) -> list[ApiKey]:
+    """Queries ApiKey table by user_id.
+
+    Returns:
+        All ApiKey ORMs ordered by newest created_at to oldest created_at."""
+    return db.query(ApiKey).filter(ApiKey.user_id == user_id).order_by(ApiKey.created_at.desc()).all()
+
+def revoke_api_key(db: Session, user_id: int, api_key_id: int) -> ApiKey | None:
+    """Queries ApiKey table by user_id and api_key_id and turns revoked to True.
+
+    Returns:
+        ApiKey ORM model or None."""
+    db_api_key = db.query(ApiKey).filter(ApiKey.user_id == user_id, ApiKey.id == api_key_id).first()
+    if not db_api_key: return None
+
+    if db_api_key.revoked is False:
+        db_api_key.revoked = True
+        db.commit()
+    return db_api_key
