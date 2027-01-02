@@ -209,7 +209,7 @@ def get_user_by_email(db: Session, email: str):
     stmt = select(User).where(User.email == email)
     return db.scalar(stmt)
 
-def create_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None,) -> ApiKey:
+def store_api_key(db: Session, user_id: int, token_hash: str, prefix: str, name: str | None = None, expires_at: datetime | None = None, ) -> ApiKey:
     """Stores given API Key hash in DB.
 
     Returns:
